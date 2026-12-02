@@ -1,0 +1,65 @@
+# Fidelização Médica · Casos Fora de Norma
+
+Sistema web da equipe para tratar casos fora de norma ao vivo. Tudo o que uma pessoa faz aparece na hora para as outras.
+
+- **Fila de casos (Kanban):** colunas Nova → Em tratativa → Aguardando consulta → Em pauta → Deliberado. Arraste o card ou use o seletor "Mover para". Para mover para *Deliberado* o sistema pede a deliberação. Tem busca, filtro por pauta e botão para baixar a planilha (.csv).
+- **Ficha do caso:** todos os dados editáveis e o **histórico de tratativas** (cada registro com autor, data e hora). Mudanças de etapa, pauta, deliberação e edições entram no histórico sozinhas. Mostra quem mais está com a ficha aberta e avisa se alguém alterou o mesmo campo que você.
+- **Reunião de pauta:** escolha a pauta e clique em **Conduzir reunião**. Quem abrir a tela acompanha o condutor caso a caso. Registre a deliberação e o sistema vai para o próximo caso. Também dá para salvar e manter pendente ou levar o caso para outra pauta.
+
+Feito com Next.js (hospedado na Vercel) e Supabase (banco, login e tempo real).
+
+---
+
+## Como colocar no ar (uma vez só, uns 20 minutos)
+
+### 1. Criar o banco no Supabase
+1. Entre em **supabase.com**, crie uma conta e clique em **New project**. Escolha a região **South America (São Paulo)** e anote a senha do banco.
+2. No projeto, abra **SQL Editor → New query**, cole o conteúdo de `supabase/schema.sql` e clique em **Run**.
+3. Ainda no SQL Editor, numa nova query, cole o conteúdo de **`seed_casos.sql`** (o arquivo com os 14 casos da planilha, que vai **separado** deste projeto) e clique em **Run**.
+4. Vá em **Authentication → Sign In / Providers** e **desligue** "Allow new users to sign up". Assim, só entra quem você cadastrar.
+5. Vá em **Project Settings → API** (ou **Data API**) e copie dois valores:
+   - **Project URL** (ex.: `https://abcd.supabase.co`)
+   - a chave **anon public** (ou **publishable**)
+
+### 2. Cadastrar a equipe
+Para cada pessoa:
+1. **Authentication → Users → Add user → Create new user**: e-mail + senha, com **Auto Confirm User** marcado.
+2. Autorize o e-mail. No **SQL Editor**:
+   ```sql
+   insert into public.emails_autorizados (email) values ('pessoa@empresa.com.br');
+   ```
+   Outra opção: **Table Editor → emails_autorizados → Insert row**.
+
+Mesmo com login, quem não estiver em `emails_autorizados` **não vê nenhum caso**. Para tirar o acesso de alguém, apague o e-mail dessa tabela (ou o usuário).
+
+### 3. Publicar na Vercel
+1. Coloque esta pasta num repositório **privado** no GitHub. No site do GitHub: *New repository → Private → "uploading an existing file"* e arraste o conteúdo da pasta.
+2. Na Vercel: **Add New → Project → Import** o repositório. O framework (Next.js) é detectado sozinho.
+3. Antes de clicar em Deploy, abra **Environment Variables** e crie:
+   - `NEXT_PUBLIC_SUPABASE_URL` = a Project URL
+   - `NEXT_PUBLIC_SUPABASE_ANON_KEY` = a chave anon/publishable
+4. Clique em **Deploy**. Pronto: o link `https://….vercel.app` já é o sistema.
+
+> Se preferir, a Vercel tem integração com o Supabase (**Storage → Supabase**), que cria o banco e as variáveis sozinha. Os passos 1.2 a 1.4 e o 2 continuam valendo.
+
+---
+
+## Segurança
+- Dados de pacientes ficam só no banco do Supabase, protegidos por login e por regras de acesso (Row Level Security) que liberam apenas os e-mails autorizados.
+- **Nunca** coloque `seed_casos.sql` nem planilhas com dados de pacientes no GitHub (o `.gitignore` já bloqueia `seed*.sql` e `.xlsx`).
+- O site pede para não ser indexado por buscadores.
+
+## Rodar no próprio computador (opcional)
+```bash
+npm install
+cp .env.example .env.local   # preencha com a URL e a chave
+npm run dev                  # abre em http://localhost:3000
+```
+
+## Estrutura
+- `supabase/schema.sql`: tabelas, regras de acesso, histórico automático e tempo real
+- `app/(sistema)/page.tsx`: fila Kanban
+- `app/(sistema)/caso/[id]/page.tsx`: ficha do caso + histórico
+- `app/(sistema)/caso/novo/page.tsx`: novo caso
+- `app/(sistema)/pauta/page.tsx`: reunião de pauta ao vivo
+- `lib/dados.ts`: leitura ao vivo e ações no banco

@@ -1,0 +1,306 @@
+'use client';
+import { useEffect, useRef, useState } from 'react';
+import type { RealtimeChannel } from '@supabase/supabase-js';
+import { sb } from './supabase';
+import type { Caso, CasoEditavel, Evento, Sessao } from './types';
+
+/* ------------------------------------------------------------------ */
+/* Aviso local: o que esta aba grava aparece na hora, mesmo antes do   */
+/* tempo real devolver. O tempo real cuida das outras pessoas.         */
+/* ------------------------------------------------------------------ */
+type Mudanca =
+  | { tabela: 'casos'; tipo: 'upsert'; row: Caso }
+  | { tabela: 'casos'; tipo: 'delete'; id: string }
+  | { tabela: 'eventos'; tipo: 'upsert'; row: Evento }
+  | { tabela: 'eventos'; tipo: 'delete'; id: string }
+  | { tabela: 'sessao'; tipo: 'upsert'; row: Sessao };
+const ouvintes = new Set<(m: Mudanca) => void>();
+const avisar = (m: Mudanca) => ouvintes.forEach((f) => f(m));
+
+let seq = 0;
+const nomeCanal = (base: string) => `${base}-${Date.now().toString(36)}-${++seq}`;
+
+/* ------------------------------------------------------------------ */
+/* Estado da conexão ao vivo (para o indicador do topo)                */
+/* ------------------------------------------------------------------ */
+type StatusConexao = 'conectando' | 'ao-vivo' | 'reconectando';
+let statusAtual: StatusConexao = 'conectando';
+const ouvintesStatus = new Set<(s: StatusConexao) => void>();
+function setStatus(s: StatusConexao) {
+  statusAtual = s;
+  ouvintesStatus.forEach((f) => f(s));
+}
+export function useConexao() {
+  const [s, setS] = useState<StatusConexao>(statusAtual);
+  useEffect(() => {
+    ouvintesStatus.add(setS);
+    return () => {
+      ouvintesStatus.delete(setS);
+    };
+  }, []);
+  return s;
+}
+
+function aplicar<T extends { id: string }>(lista: T[] | null, row: T): T[] | null {
+  if (!lista) return lista;
+  const i = lista.findIndex((x) => x.id === row.id);
+  if (i < 0) return [...lista, row];
+  const n = lista.slice();
+  n[i] = { ...n[i], ...row };
+  return n;
+}
+
+/* ------------------------------------------------------------------ */
+/* Casos (todos), ao vivo                                              */
+/* ------------------------------------------------------------------ */
+export function useCasos() {
+  const [casos, setCasos] = useState<Caso[] | null>(null);
+  const [erro, setErro] = useState<string | null>(null);
+
+  useEffect(() => {
+    let vivo = true;
+    const c = sb();
+    const carregar = async () => {
+      const { data, error } = await c.from('casos').select('*').order('updated_at', { ascending: false });
+      if (!vivo) return;
+      if (error) setErro(error.message);
+      else {
+        setErro(null);
+        setCasos((data ?? []) as Caso[]);
+      }
+    };
+    const ch = c
+      .channel(nomeCanal('casos'))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'casos' }, (p: any) => {
+        if (!vivo) return;
+        if (p.eventType === 'DELETE') {
+          const id = p.old?.id;
+          if (id) setCasos((l) => (l ? l.filter((x) => x.id !== id) : l));
+        } else if (p.new?.id) {
+          setCasos((l) => aplicar(l, p.new as Caso));
+        }
+      })
+      .subscribe((status) => {
+        if (status === 'SUBSCRIBED') {
+          setStatus('ao-vivo');
+          carregar(); // recarrega ao (re)conectar para não perder nada
+        } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+          if (vivo) setStatus('reconectando');
+        }
+      });
+    carregar();
+    const local = (m: Mudanca) => {
+      if (m.tabela !== 'casos') return;
+      if (m.tipo === 'delete') setCasos((l) => (l ? l.filter((x) => x.id !== m.id) : l));
+      else setCasos((l) => aplicar(l, m.row));
+    };
+    ouvintes.add(local);
+    const aoVoltar = () => document.visibilityState === 'visible' && carregar();
+    document.addEventListener('visibilitychange', aoVoltar);
+    return () => {
+      vivo = false;
+      ouvintes.delete(local);
+      document.removeEventListener('visibilitychange', aoVoltar);
+      c.removeChannel(ch);
+    };
+  }, []);
+
+  return { casos, erro };
+}
+
+/* ------------------------------------------------------------------ */
+/* Histórico de um caso, ao vivo                                       */
+/* ------------------------------------------------------------------ */
+export function useEventos(casoId: string | null | undefined) {
+  const [eventos, setEventos] = useState<Evento[] | null>(null);
+
+  useEffect(() => {
+    if (!casoId) {
+      setEventos(null);
+      return;
+    }
+    let vivo = true;
+    setEventos(null);
+    const c = sb();
+    const carregar = async () => {
+      const { data } = await c
+        .from('eventos')
+        .select('*')
+        .eq('caso_id', casoId)
+        .order('created_at', { ascending: false });
+      if (vivo) setEventos((data ?? []) as Evento[]);
+    };
+    const ch = c
+      .channel(nomeCanal('eventos'))
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'eventos', filter: `caso_id=eq.${casoId}` },
+        (p: any) => {
+          if (!vivo) return;
+          if (p.eventType === 'DELETE') {
+            const id = p.old?.id;
+            if (id) setEventos((l) => (l ? l.filter((x) => x.id !== id) : l));
+          } else if (p.new?.id && p.new.caso_id === casoId)
+            setEventos((l) => ordenarEventos(aplicar(l, p.new as Evento)));
+        },
+      )
+      .subscribe((s) => s === 'SUBSCRIBED' && vivo && carregar());
+    carregar();
+    const local = (m: Mudanca) => {
+      if (m.tabela !== 'eventos') return;
+      if (m.tipo === 'delete') setEventos((l) => (l ? l.filter((x) => x.id !== m.id) : l));
+      else if (m.row.caso_id === casoId) setEventos((l) => ordenarEventos(aplicar(l, m.row)));
+    };
+    ouvintes.add(local);
+    return () => {
+      vivo = false;
+      ouvintes.delete(local);
+      c.removeChannel(ch);
+    };
+  }, [casoId]);
+
+  return eventos;
+}
+const ordenarEventos = (l: Evento[] | null) =>
+  l ? l.slice().sort((a, b) => b.created_at.localeCompare(a.created_at)) : l;
+
+/* ------------------------------------------------------------------ */
+/* Sessão da reunião de pauta, ao vivo                                 */
+/* ------------------------------------------------------------------ */
+export function useSessao() {
+  const [sessao, setSessao] = useState<Sessao | null>(null);
+  useEffect(() => {
+    let vivo = true;
+    const c = sb();
+    const carregar = async () => {
+      const { data } = await c.from('pauta_sessao').select('*').eq('id', 1).maybeSingle();
+      if (vivo && data) setSessao(data as Sessao);
+    };
+    const ch = c
+      .channel(nomeCanal('sessao'))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'pauta_sessao' }, (p: any) => {
+        if (vivo && p.new?.id) setSessao(p.new as Sessao);
+      })
+      .subscribe((s) => s === 'SUBSCRIBED' && carregar());
+    carregar();
+    const local = (m: Mudanca) => m.tabela === 'sessao' && setSessao(m.row);
+    ouvintes.add(local);
+    return () => {
+      vivo = false;
+      ouvintes.delete(local);
+      c.removeChannel(ch);
+    };
+  }, []);
+  return sessao;
+}
+
+/* ------------------------------------------------------------------ */
+/* Presença: quem está com a mesma tela aberta agora                   */
+/* ------------------------------------------------------------------ */
+export interface Presente {
+  id: string;
+  nome: string;
+  caso?: string | null;
+}
+export function usePresenca(sala: string | null, eu: Presente | null) {
+  const [presentes, setPresentes] = useState<Presente[]>([]);
+  const canal = useRef<RealtimeChannel | null>(null);
+  const euRef = useRef(eu);
+  euRef.current = eu;
+
+  useEffect(() => {
+    if (!sala || !eu?.id) return;
+    const c = sb();
+    const ch = c.channel(`presenca:${sala}`, { config: { presence: { key: eu.id } } });
+    ch.on('presence', { event: 'sync' }, () => {
+      const st = ch.presenceState() as Record<string, any[]>;
+      const lista: Presente[] = [];
+      for (const [id, metas] of Object.entries(st)) {
+        const m = metas[metas.length - 1] || {};
+        lista.push({ id, nome: String(m.nome || 'Alguém'), caso: m.caso ?? null });
+      }
+      setPresentes(lista);
+    }).subscribe(async (s) => {
+      if (s === 'SUBSCRIBED' && euRef.current) await ch.track(euRef.current);
+    });
+    canal.current = ch;
+    return () => {
+      canal.current = null;
+      c.removeChannel(ch);
+    };
+  }, [sala, eu?.id]);
+
+  // atualiza o que eu estou vendo (ex.: caso aberto na reunião) sem reconectar
+  const chaveEu = eu ? `${eu.nome}|${eu.caso ?? ''}` : '';
+  useEffect(() => {
+    if (canal.current && euRef.current) canal.current.track(euRef.current).catch(() => {});
+  }, [chaveEu]);
+
+  return presentes;
+}
+
+/* ------------------------------------------------------------------ */
+/* Ações (gravam no banco; o histórico é registrado pelo próprio banco) */
+/* ------------------------------------------------------------------ */
+const msg = (e: any) => {
+  const m = String(e?.message || e || 'Erro desconhecido');
+  if (/row-level security|permission denied/i.test(m))
+    return 'Sem permissão: seu e-mail não está autorizado no sistema.';
+  if (/Failed to fetch|NetworkError/i.test(m)) return 'Sem conexão com a internet. Tente de novo.';
+  return m;
+};
+
+export async function atualizarCaso(id: string, patch: Partial<CasoEditavel>): Promise<Caso> {
+  const { data, error } = await sb().from('casos').update(patch).eq('id', id).select().single();
+  if (error) throw new Error(msg(error));
+  avisar({ tabela: 'casos', tipo: 'upsert', row: data as Caso });
+  return data as Caso;
+}
+
+export async function criarCaso(dados: Partial<CasoEditavel>): Promise<Caso> {
+  const { data, error } = await sb().from('casos').insert(dados).select().single();
+  if (error) throw new Error(msg(error));
+  avisar({ tabela: 'casos', tipo: 'upsert', row: data as Caso });
+  return data as Caso;
+}
+
+export async function excluirCaso(id: string) {
+  const { error } = await sb().from('casos').delete().eq('id', id);
+  if (error) throw new Error(msg(error));
+  avisar({ tabela: 'casos', tipo: 'delete', id });
+}
+
+export async function registrarNota(casoId: string, texto: string): Promise<Evento> {
+  const { data, error } = await sb()
+    .from('eventos')
+    .insert({ caso_id: casoId, tipo: 'nota', texto })
+    .select()
+    .single();
+  if (error) throw new Error(msg(error));
+  avisar({ tabela: 'eventos', tipo: 'upsert', row: data as Evento });
+  return data as Evento;
+}
+
+export async function apagarNota(id: string) {
+  const { error } = await sb().from('eventos').delete().eq('id', id);
+  if (error) throw new Error(msg(error));
+  avisar({ tabela: 'eventos', tipo: 'delete', id });
+}
+
+export async function atualizarSessao(patch: Partial<Sessao>): Promise<Sessao> {
+  const { data, error } = await sb().from('pauta_sessao').update(patch).eq('id', 1).select().single();
+  if (error) throw new Error(msg(error));
+  avisar({ tabela: 'sessao', tipo: 'upsert', row: data as Sessao });
+  return data as Sessao;
+}
+
+/** Recarrega o histórico após uma ação que gera eventos no banco (gatilhos). */
+export async function buscarEventos(casoId: string) {
+  const { data } = await sb()
+    .from('eventos')
+    .select('*')
+    .eq('caso_id', casoId)
+    .order('created_at', { ascending: false })
+    .limit(5);
+  (data ?? []).forEach((row) => avisar({ tabela: 'eventos', tipo: 'upsert', row: row as Evento }));
+}
