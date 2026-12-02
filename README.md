@@ -42,9 +42,22 @@ Mesmo com login, quem não estiver em `emails_autorizados` **não vê nenhum cas
 
 > Se preferir, a Vercel tem integração com o Supabase (**Storage → Supabase**), que cria o banco e as variáveis sozinha. Os passos 1.2 a 1.4 e o 2 continuam valendo.
 
+### 4. Acessos pelo próprio sistema (administradora)
+Quem é **administradora** vê o menu **Acessos**. Lá dá para liberar e remover pessoas, tornar alguém administradora e criar ou trocar a senha de cada uma, sem abrir o Supabase.
+
+Para o sistema conseguir **criar senhas**, coloque uma chave a mais na Vercel (uma vez só):
+1. No Supabase: **Project Settings → API Keys → aba "Legacy API Keys" → service_role → Reveal** e copie a chave.
+2. Na Vercel: **Settings → Environment Variables → Add**
+   - Key: `SUPABASE_SERVICE_ROLE_KEY` (sem `NEXT_PUBLIC_`; essa chave nunca vai para o navegador)
+   - Value: a chave copiada
+3. Em **Deployments**, abra o último, clique em **⋯ → Redeploy**.
+
+Sem essa chave, a tela Acessos continua liberando e removendo e-mails, mas o login (e-mail e senha) tem que ser criado no Supabase em **Authentication → Users**.
+
 ---
 
 ## Segurança
+- A chave `SUPABASE_SERVICE_ROLE_KEY` dá acesso total ao banco: fica só na Vercel, nunca no código nem no GitHub.
 - Dados de pacientes ficam só no banco do Supabase, protegidos por login e por regras de acesso (Row Level Security) que liberam apenas os e-mails autorizados.
 - **Nunca** coloque `seed_casos.sql` nem planilhas com dados de pacientes no GitHub (o `.gitignore` já bloqueia `seed*.sql` e `.xlsx`).
 - O site pede para não ser indexado por buscadores.

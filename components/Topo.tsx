@@ -8,7 +8,7 @@ import { useConexao } from '@/lib/dados';
 
 export function Topo() {
   const path = usePathname();
-  const { nome, salvarNome, sair, session } = useAuth();
+  const { nome, salvarNome, sair, session, admin } = useAuth();
   const conexao = useConexao();
   const toast = useToast();
   const [editNome, setEditNome] = useState(false);
@@ -33,6 +33,11 @@ export function Topo() {
         <Link href="/pauta" className={ativo('/pauta')}>
           Reunião de pauta
         </Link>
+        {admin && (
+          <Link href="/acessos" className={ativo('/acessos')}>
+            Acessos
+          </Link>
+        )}
         <Link href="/caso/novo" className="novo">
           + Novo caso
         </Link>

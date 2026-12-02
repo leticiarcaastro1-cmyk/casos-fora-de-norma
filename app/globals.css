@@ -224,3 +224,18 @@ dialog.modal::backdrop { background: rgba(10, 30, 60, 0.45); }
   .etapa { flex: 1 1 45%; border-radius: 6px !important; margin: 0 4px 4px 0; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* ---------- Acessos ---------- */
+.acessos { max-width: 1200px; margin: 0 auto; }
+.form-acesso { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 14px; align-items: end; }
+.form-acesso .check, .form-acesso .fa-acoes { grid-column: 1 / -1; }
+.linha-senha { display: flex; gap: 6px; }
+.check { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.check input { width: auto; }
+.fa-acoes { display: flex; justify-content: flex-end; }
+.scroll { overflow-x: auto; }
+.tabela { width: 100%; border-collapse: collapse; font-size: 13px; }
+.tabela th { text-align: left; color: var(--cinza); font-weight: normal; font-size: 12px; padding: 6px 8px; border-bottom: 1px solid var(--borda); white-space: nowrap; }
+.tabela td { padding: 9px 8px; border-bottom: 1px solid var(--borda); vertical-align: top; }
+.acoes-linha { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+@media (max-width: 760px) { .form-acesso { grid-template-columns: minmax(0, 1fr); } }
