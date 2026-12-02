@@ -52,6 +52,8 @@ Para o sistema conseguir **criar senhas**, coloque uma chave a mais na Vercel (u
    - Value: a chave copiada
 3. Em **Deployments**, abra o último, clique em **⋯ → Redeploy**.
 
+**Pedidos de acesso:** na tela de login há o link *"Não tenho acesso – solicitar"*. A pessoa informa nome, e-mail e área; o pedido aparece em **Acessos → Pedidos pendentes** (com um número laranja no menu) para a administradora **Aprovar** (já gera a senha) ou **Recusar**. Quem pede não vê nada do sistema até ser aprovado.
+
 Sem essa chave, a tela Acessos continua liberando e removendo e-mails, mas o login (e-mail e senha) tem que ser criado no Supabase em **Authentication → Users**.
 
 ---

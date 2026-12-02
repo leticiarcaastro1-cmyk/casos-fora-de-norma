@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
 import { sb } from '@/lib/supabase';
+import { decidirSolicitacao, useSolicitacoes, type Solicitacao } from '@/lib/dados';
 import { fdh } from '@/lib/format';
 import { useAuth } from '@/components/Auth';
 import { Modal, useToast } from '@/components/ui';
@@ -57,6 +58,10 @@ export default function Acessos() {
   const [credenciais, setCredenciais] = useState<{ email: string; senha: string } | null>(null);
 
   const [remover, setRemover] = useState<Acesso | null>(null);
+  const { pendentes } = useSolicitacoes(admin);
+  const [aprovar, setAprovar] = useState<{ s: Solicitacao; senha: string; admin: boolean } | null>(null);
+  const [recusar, setRecusar] = useState<Solicitacao | null>(null);
+  const [decidindo, setDecidindo] = useState(false);
   const [novaSenha, setNovaSenha] = useState<{ a: Acesso; senha: string } | null>(null);
 
   const carregar = useCallback(async () => {
@@ -170,6 +175,50 @@ export default function Acessos() {
     carregar();
   }
 
+  async function confirmarAprovacao() {
+    if (!aprovar) return;
+    const { s: sol, senha: sn, admin: adm } = aprovar;
+    if (!modoBasico && sn.length < 8) return toast('A senha precisa ter pelo menos 8 caracteres.', 'erro');
+    setDecidindo(true);
+    try {
+      if (modoBasico) {
+        const { error } = await sb()
+          .from('emails_autorizados')
+          .upsert({ email: sol.email, nome: sol.nome, admin: adm }, { onConflict: 'email' });
+        if (error) throw new Error(error.message);
+      } else {
+        const r = await api('POST', { email: sol.email, nome: sol.nome, senha: sn, admin: adm });
+        if (r.status !== 200) throw new Error(r.erro);
+      }
+      await decidirSolicitacao(sol.id, 'aprovado');
+      setAprovar(null);
+      if (modoBasico) toast('Aprovado. Crie o login dessa pessoa no Supabase (Authentication → Users).');
+      else {
+        toast('Pedido aprovado.');
+        setCredenciais({ email: sol.email, senha: sn });
+      }
+      carregar();
+    } catch (er: any) {
+      toast(er.message || 'Não foi possível aprovar.', 'erro');
+    } finally {
+      setDecidindo(false);
+    }
+  }
+
+  async function confirmarRecusa() {
+    if (!recusar) return;
+    setDecidindo(true);
+    try {
+      await decidirSolicitacao(recusar.id, 'recusado');
+      toast('Pedido recusado.');
+      setRecusar(null);
+    } catch (er: any) {
+      toast(er.message, 'erro');
+    } finally {
+      setDecidindo(false);
+    }
+  }
+
   const situacao = (a: Acesso) => {
     if (modoBasico) return <span className="mut">—</span>;
     if (!a.tem_login) return <span className="chip etapa-nova">Sem senha criada</span>;
@@ -196,6 +245,48 @@ export default function Acessos() {
         </div>
       )}
       {erro && <div className="aviso erro">{erro}</div>}
+
+      {pendentes.length > 0 && (
+        <section className="card pedidos" style={{ marginBottom: 14 }}>
+          <div className="card-cab">
+            <h2>Pedidos pendentes ({pendentes.length})</h2>
+            <span className="mut pequeno">Pessoas que pediram acesso pela tela de login</span>
+          </div>
+          <div className="scroll">
+            <table className="tabela">
+              <thead>
+                <tr>
+                  <th>Nome</th>
+                  <th>E-mail</th>
+                  <th>Área / motivo</th>
+                  <th>Pedido em</th>
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {pendentes.map((p) => (
+                  <tr key={p.id}>
+                    <td>
+                      <b>{p.nome}</b>
+                    </td>
+                    <td>{p.email}</td>
+                    <td className="mut">{p.motivo || '—'}</td>
+                    <td className="mut">{fdh(p.criado_em)}</td>
+                    <td className="acoes-linha">
+                      <button className="b-azul mini" onClick={() => setAprovar({ s: p, senha: gerarSenha(), admin: false })}>
+                        Aprovar
+                      </button>
+                      <button className="b-lin mini perigo" onClick={() => setRecusar(p)}>
+                        Recusar
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
 
       <section className="card" style={{ marginBottom: 14 }}>
         <div className="card-cab">
@@ -378,6 +469,66 @@ export default function Acessos() {
             </div>
           </form>
         )}
+      </Modal>
+
+      <Modal aberto={!!aprovar} titulo="Aprovar pedido de acesso" onFechar={() => setAprovar(null)} largura={480}>
+        {aprovar && (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              confirmarAprovacao();
+            }}
+          >
+            <p style={{ margin: 0 }}>
+              <b>{aprovar.s.nome}</b>
+              <br />
+              <span className="mut">{aprovar.s.email}</span>
+              {aprovar.s.motivo && (
+                <>
+                  <br />
+                  <span className="mut">{aprovar.s.motivo}</span>
+                </>
+              )}
+            </p>
+            {!modoBasico && (
+              <label className="campo">
+                Senha inicial
+                <span className="linha-senha">
+                  <input value={aprovar.senha} onChange={(e) => setAprovar({ ...aprovar, senha: e.target.value })} />
+                  <button type="button" className="b-lin mini" onClick={() => setAprovar({ ...aprovar, senha: gerarSenha() })}>
+                    Gerar
+                  </button>
+                </span>
+              </label>
+            )}
+            <label className="check">
+              <input type="checkbox" checked={aprovar.admin} onChange={(e) => setAprovar({ ...aprovar, admin: e.target.checked })} />
+              Administradora (pode liberar e remover acessos)
+            </label>
+            <div className="rodape-modal">
+              <button type="button" className="b-lin" onClick={() => setAprovar(null)}>
+                Cancelar
+              </button>
+              <button className="b-azul" disabled={decidindo}>
+                {decidindo ? 'Aprovando…' : 'Aprovar e liberar'}
+              </button>
+            </div>
+          </form>
+        )}
+      </Modal>
+
+      <Modal aberto={!!recusar} titulo="Recusar pedido" onFechar={() => setRecusar(null)} largura={440}>
+        <p>
+          Recusar o pedido de <b>{recusar?.nome}</b> ({recusar?.email})? A pessoa não recebe aviso automático.
+        </p>
+        <div className="rodape-modal">
+          <button className="b-lin" onClick={() => setRecusar(null)}>
+            Cancelar
+          </button>
+          <button className="b-ver" onClick={confirmarRecusa} disabled={decidindo}>
+            Recusar
+          </button>
+        </div>
       </Modal>
 
       <Modal aberto={!!credenciais} titulo="Dados para enviar à pessoa" onFechar={() => setCredenciais(null)} largura={480}>

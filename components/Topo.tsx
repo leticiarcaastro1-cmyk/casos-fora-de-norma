@@ -4,12 +4,13 @@ import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 import { useAuth } from './Auth';
 import { Modal, useToast } from './ui';
-import { useConexao } from '@/lib/dados';
+import { useConexao, useSolicitacoes } from '@/lib/dados';
 
 export function Topo() {
   const path = usePathname();
   const { nome, salvarNome, sair, session, admin } = useAuth();
   const conexao = useConexao();
+  const { pendentes } = useSolicitacoes(admin);
   const toast = useToast();
   const [editNome, setEditNome] = useState(false);
   const [novoNome, setNovoNome] = useState('');
@@ -36,6 +37,11 @@ export function Topo() {
         {admin && (
           <Link href="/acessos" className={ativo('/acessos')}>
             Acessos
+            {pendentes.length > 0 && (
+              <span className="badge" title={`${pendentes.length} pedido(s) de acesso aguardando`}>
+                {pendentes.length}
+              </span>
+            )}
           </Link>
         )}
         <Link href="/caso/novo" className="novo">

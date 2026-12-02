@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { configurado, sb } from '@/lib/supabase';
 import { useAuth } from '@/components/Auth';
@@ -62,7 +63,10 @@ export default function Login() {
         <button className="b-azul grande" disabled={enviando}>
           {enviando ? 'Entrando…' : 'Entrar'}
         </button>
-        <p className="mut pequeno">Acesso restrito à equipe. Usuários são criados pela responsável pelo sistema.</p>
+        <p className="mut pequeno" style={{ margin: 0 }}>
+          Acesso restrito à equipe.{' '}
+          <Link href="/solicitar">Não tenho acesso – solicitar</Link>
+        </p>
       </form>
     </div>
   );

@@ -237,5 +237,9 @@ dialog.modal::backdrop { background: rgba(10, 30, 60, 0.45); }
 .tabela { width: 100%; border-collapse: collapse; font-size: 13px; }
 .tabela th { text-align: left; color: var(--cinza); font-weight: normal; font-size: 12px; padding: 6px 8px; border-bottom: 1px solid var(--borda); white-space: nowrap; }
 .tabela td { padding: 9px 8px; border-bottom: 1px solid var(--borda); vertical-align: top; }
-.acoes-linha { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+.acoes-linha { text-align: right; }
+.acoes-linha > button { margin: 0 0 4px 6px; }
 @media (max-width: 760px) { .form-acesso { grid-template-columns: minmax(0, 1fr); } }
+.nav a .badge { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 5px; margin-left: 6px; border-radius: 9px; background: var(--laranja); color: #fff; font-size: 11px; vertical-align: 1px; }
+.card.pedidos { border-left: 4px solid var(--laranja); }
+.login-caixa .botao { width: 100%; }
