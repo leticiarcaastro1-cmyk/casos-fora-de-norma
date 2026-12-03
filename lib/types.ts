@@ -1,4 +1,4 @@
-export type Etapa = 'nova' | 'tratativa' | 'aguardando' | 'pauta' | 'deliberado';
+export type Etapa = 'nova' | 'tratativa' | 'aguardando' | 'pauta' | 'deliberado' | 'resolvido';
 
 export const ETAPAS: { id: Etapa; nome: string; dica: string }[] = [
   { id: 'nova', nome: 'Nova', dica: 'Chegou na Fidelização, ainda sem tratativa' },
@@ -6,7 +6,11 @@ export const ETAPAS: { id: Etapa; nome: string; dica: string }[] = [
   { id: 'aguardando', nome: 'Aguardando consulta', dica: 'Consulta de acolhimento agendada' },
   { id: 'pauta', nome: 'Em pauta', dica: 'Pronto para deliberar na reunião' },
   { id: 'deliberado', nome: 'Deliberado', dica: 'Decisão registrada' },
+  { id: 'resolvido', nome: 'Resolvido sem deliberação', dica: 'Resolvido antes de precisar de deliberação' },
 ];
+
+/** Etapas em que o caso está encerrado (deliberado ou resolvido sem deliberação). */
+export const encerrado = (e: string | null | undefined) => e === 'deliberado' || e === 'resolvido';
 
 export const nomeEtapa = (e: string | null | undefined) =>
   ETAPAS.find((x) => x.id === e)?.nome ?? (e || '—');
@@ -34,6 +38,7 @@ export interface Caso {
   desfecho: string | null;
   sugestao: string | null;
   deliberacao: string | null;
+  resolucao: string | null;
   data_resolucao: string | null;
   created_at: string;
   updated_at: string;
@@ -49,14 +54,14 @@ export type CasoEditavel = Omit<
 export const CAMPOS_EDITAVEIS: (keyof CasoEditavel)[] = [
   'pauta', 'etapa', 'nome', 'carteira', 'idade', 'filial', 'plano', 'contrato', 'qtd_vidas', 'sinistralidade', 'origem',
   'solicitacao', 'contexto', 'custo_sol', 'base_custo', 'alternativa', 'custo_alt',
-  'tratativa', 'desfecho', 'sugestao', 'deliberacao',
+  'tratativa', 'desfecho', 'sugestao', 'deliberacao', 'resolucao',
 ];
 export const CAMPOS_NUMERICOS = ['idade', 'custo_sol', 'custo_alt', 'qtd_vidas', 'sinistralidade'] as const;
 
 export interface Evento {
   id: string;
   caso_id: string;
-  tipo: 'criacao' | 'nota' | 'etapa' | 'deliberacao' | 'edicao' | 'pauta' | 'evidencia';
+  tipo: 'criacao' | 'nota' | 'etapa' | 'deliberacao' | 'resolucao' | 'edicao' | 'pauta' | 'evidencia';
   texto: string | null;
   de: string | null;
   para: string | null;

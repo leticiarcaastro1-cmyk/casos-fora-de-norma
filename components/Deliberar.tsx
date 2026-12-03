@@ -4,32 +4,39 @@ import { Modal, useToast } from './ui';
 import { atualizarCaso } from '@/lib/dados';
 import type { Caso } from '@/lib/types';
 
-/** Pede a deliberação antes de mover um caso para "Deliberado". */
+/**
+ * Pede o registro antes de encerrar um caso:
+ * - "deliberar": move para "Deliberado" (deliberação obrigatória);
+ * - "resolver": move para "Resolvido sem deliberação" (como foi resolvido, obrigatório).
+ */
 export function Deliberar({
   caso,
   desfechos,
   onFechar,
   onFeito,
+  modo = 'deliberar',
 }: {
   caso: Caso | null;
   desfechos: string[];
   onFechar: () => void;
   onFeito?: (c: Caso) => void;
+  modo?: 'deliberar' | 'resolver';
 }) {
   const toast = useToast();
+  const resolver = modo === 'resolver';
   const [deliberacao, setDeliberacao] = useState('');
   const [desfecho, setDesfecho] = useState('');
   const [salvando, setSalvando] = useState(false);
 
   useEffect(() => {
     if (caso) {
-      setDeliberacao(caso.deliberacao ?? '');
+      setDeliberacao((resolver ? caso.resolucao : caso.deliberacao) ?? '');
       setDesfecho(caso.desfecho ?? '');
     }
-  }, [caso?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [caso?.id, modo]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <Modal aberto={!!caso} titulo={caso ? `Deliberar · ${caso.nome}` : ''} onFechar={onFechar}>
+    <Modal aberto={!!caso} titulo={caso ? `${resolver ? 'Resolvido sem deliberação' : 'Deliberar'} · ${caso.nome}` : ''} onFechar={onFechar}>
       {caso && (
         <form
           onSubmit={async (e) => {
@@ -37,12 +44,13 @@ export function Deliberar({
             if (!deliberacao.trim()) return;
             setSalvando(true);
             try {
-              const c = await atualizarCaso(caso.id, {
-                etapa: 'deliberado',
-                deliberacao: deliberacao.trim(),
-                desfecho: desfecho.trim() || null,
-              });
-              toast('Caso deliberado.');
+              const c = await atualizarCaso(
+                caso.id,
+                resolver
+                  ? { etapa: 'resolvido', resolucao: deliberacao.trim(), desfecho: desfecho.trim() || null }
+                  : { etapa: 'deliberado', deliberacao: deliberacao.trim(), desfecho: desfecho.trim() || null },
+              );
+              toast(resolver ? 'Caso resolvido sem deliberação.' : 'Caso deliberado.');
               onFeito?.(c);
               onFechar();
             } catch (er: any) {
@@ -70,15 +78,16 @@ export function Deliberar({
             />
           </label>
           <label className="campo">
-            Deliberação (obrigatória)
-            <textarea rows={4} value={deliberacao} onChange={(e) => setDeliberacao(e.target.value)} required autoFocus />
+            {resolver ? 'Como foi resolvido (obrigatório)' : 'Deliberação (obrigatória)'}
+            <textarea
+              placeholder={resolver ? 'Ex.: Médico aceitou a alternativa do protocolo após contato do GNMED' : undefined} rows={4} value={deliberacao} onChange={(e) => setDeliberacao(e.target.value)} required autoFocus />
           </label>
           <div className="rodape-modal">
             <button type="button" className="b-lin" onClick={onFechar}>
               Cancelar
             </button>
-            <button className="b-lar" disabled={salvando || !deliberacao.trim()}>
-              {salvando ? 'Salvando…' : 'Registrar deliberação'}
+            <button className={resolver ? 'b-verde' : 'b-lar'} disabled={salvando || !deliberacao.trim()}>
+              {salvando ? 'Salvando…' : resolver ? 'Registrar resolução' : 'Registrar deliberação'}
             </button>
           </div>
         </form>

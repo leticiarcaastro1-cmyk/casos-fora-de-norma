@@ -100,6 +100,7 @@ export const GRUPOS: { titulo: string; campos: Campo[] }[] = [
       { k: 'desfecho', rot: 'Desfecho / próximo passo', ph: 'Ex.: Aguardar consulta' },
       { k: 'sugestao', rot: 'Sugestão da Fidelização' },
       { k: 'deliberacao', rot: 'Deliberação', tipo: 'area', largo: true },
+      { k: 'resolucao', rot: 'Como foi resolvido (sem deliberação)', tipo: 'area', largo: true },
     ],
   },
 ];
@@ -130,6 +131,7 @@ export function CasoForm({
           <div className="fg">
             {g.campos
               .filter((c) => !ocultar.includes(c.k))
+              .filter((c) => c.k !== 'resolucao' || valores.etapa === 'resolvido' || !!valores.resolucao)
               .map((c) => {
                 const cls = `campo${c.largo ? ' w' : ''}${sujos?.has(c.k) ? ' sujo' : ''}`;
                 const v = valores[c.k];

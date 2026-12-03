@@ -139,6 +139,10 @@ function NovoCaso() {
                 setSalvando(false);
                 return toast('Para incluir já deliberado, preencha a deliberação.', 'erro');
               }
+              if (dados.etapa === 'resolvido' && !dados.resolucao) {
+                setSalvando(false);
+                return toast('Para incluir já resolvido, preencha como foi resolvido.', 'erro');
+              }
               const c = await criarCaso(dados);
               toast('Caso incluído.');
               router.replace(`/caso/${c.id}`);

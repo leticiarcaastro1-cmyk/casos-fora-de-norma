@@ -1,6 +1,6 @@
 :root {
   --azul: #0054a6; --azul2: #003a75; --azulcl: #e6eef8; --laranja: #f7941d; --laranjacl: #fef1e1;
-  --vermelho: #e30613; --vermelhocl: #fde6e7; --verde: #1f8a4c; --cinza: #5b6573; --borda: #d6deea;
+  --vermelho: #e30613; --vermelhocl: #fde6e7; --verde: #1f8a4c; --verdecl: #e6f3ec; --cinza: #5b6573; --borda: #d6deea;
   --bg: #f4f7fb; --tinta: #1e2733; --sombra: 0 1px 3px rgba(0, 40, 90, 0.08);
 }
 * { box-sizing: border-box; min-width: 0; }
@@ -19,6 +19,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--laranja); outli
 .b-azul { background: var(--azul); color: #fff; }
 .b-lar { background: var(--laranja); color: #fff; }
 .b-ver { background: var(--vermelho); color: #fff; }
+.b-verde { background: var(--verde); color: #fff; }
 .b-lin { background: #fff; color: var(--azul); border: 1px solid var(--azul); }
 .b-lin.perigo { color: var(--vermelho); border-color: var(--vermelho); }
 .mini { padding: 5px 10px; font-size: 12px; }
@@ -29,6 +30,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--laranja); outli
 .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .chip { display: inline-block; padding: 2px 9px; border-radius: 20px; font-size: 11.5px; font-weight: bold; background: var(--azulcl); color: var(--azul2); white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .chip.etapa-deliberado { background: var(--laranjacl); color: #b36200; }
+.chip.etapa-resolvido { background: var(--verdecl); color: var(--verde); }
 .chip.etapa-nova, .chip.etapa-tratativa, .chip.etapa-aguardando, .chip.etapa-pauta { background: var(--vermelhocl); color: var(--vermelho); }
 .centro { min-height: 50vh; display: flex; align-items: center; justify-content: center; padding: 24px; }
 .caixa { background: #fff; border-radius: 10px; padding: 24px; max-width: 520px; box-shadow: var(--sombra); }
@@ -97,9 +99,10 @@ dialog.modal::backdrop { background: rgba(10, 30, 60, 0.45); }
 .barra label { display: flex; align-items: center; gap: 6px; }
 .barra select { width: auto; }
 .resumo { font-size: 13px; }
-.kanban { display: grid; grid-template-columns: repeat(5, minmax(240px, 1fr)); gap: 12px; overflow-x: auto; padding-bottom: 8px; align-items: start; }
+.kanban { display: grid; grid-template-columns: repeat(6, minmax(230px, 1fr)); gap: 12px; overflow-x: auto; padding-bottom: 8px; align-items: start; }
 .coluna { background: #e9eff7; border-radius: 10px; padding: 10px; min-height: 200px; border-top: 4px solid var(--vermelho); transition: background 0.15s; }
 .coluna.col-deliberado { border-top-color: var(--laranja); }
+.coluna.col-resolvido { border-top-color: var(--verde); }
 .coluna.col-nova { border-top-color: var(--cinza); }
 .coluna.sobre { background: #d7e5f6; outline: 2px dashed var(--azul); }
 .coluna header { display: flex; align-items: center; justify-content: space-between; }
@@ -116,6 +119,7 @@ dialog.modal::backdrop { background: rgba(10, 30, 60, 0.45); }
 .cc-sol { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .cc-linha { display: flex; justify-content: space-between; gap: 6px; align-items: center; }
 .cc-delib { background: var(--laranjacl); color: #7a4300; border-radius: 6px; padding: 5px 7px; font-size: 12px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.cc-delib.resolvido { background: var(--verdecl); color: #14592f; }
 .cc-rodape { display: flex; justify-content: space-between; align-items: center; gap: 6px; border-top: 1px solid var(--borda); padding-top: 6px; margin-top: 2px; font-size: 11.5px; }
 .mover { width: auto; max-width: 140px; padding: 3px 6px; font-size: 11.5px; }
 .vazio { color: var(--cinza); font-size: 12px; text-align: center; padding: 14px 0; margin: 0; }
@@ -140,6 +144,7 @@ dialog.modal::backdrop { background: rgba(10, 30, 60, 0.45); }
 .pauta-campo input { width: auto; }
 .delib-box { background: var(--laranjacl); border-left: 4px solid var(--laranja); border-radius: 8px; padding: 10px 14px; margin-bottom: 12px; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
 .delib-box p { flex-basis: 100%; margin: 4px 0 0; }
+.delib-box.resolvido { background: var(--verdecl); border-left-color: var(--verde); }
 .ficha-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 14px; align-items: start; }
 .card { background: #fff; border-radius: 10px; padding: 16px 18px; box-shadow: var(--sombra); }
 .card-cab { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
@@ -157,10 +162,13 @@ dialog.modal::backdrop { background: rgba(10, 30, 60, 0.45); }
 .ev::before { content: ''; position: absolute; left: -20px; top: 4px; width: 10px; height: 10px; border-radius: 50%; background: var(--borda); border: 2px solid #fff; }
 .ev-nota::before { background: var(--azul); }
 .ev-deliberacao::before { background: var(--laranja); }
+.ev-resolucao::before { background: var(--verde); }
 .ev-etapa::before, .ev-pauta::before { background: var(--azul2); }
 .ev-cab { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; font-size: 12.5px; }
 .ev-texto { white-space: pre-wrap; background: #f6f9fd; border-radius: 6px; padding: 7px 9px; margin-top: 3px; }
 .ev-deliberacao .ev-texto { background: var(--laranjacl); }
+.ev-resolucao .ev-texto { background: var(--verdecl); }
+.ev-resolucao .ev-rot { color: var(--verde); }
 .ev-rot { font-size: 11px; font-weight: bold; color: #b36200; text-transform: uppercase; letter-spacing: 0.3px; margin-top: 3px; }
 .ev-sis { color: var(--cinza); font-size: 12.5px; }
 .link-apagar { background: none; color: var(--cinza); font-weight: normal; font-size: 11.5px; padding: 2px 0; text-decoration: underline; }
@@ -209,7 +217,7 @@ dialog.modal::backdrop { background: rgba(10, 30, 60, 0.45); }
 @media (max-width: 1000px) {
   .ficha-grid, .reuniao-grid { grid-template-columns: minmax(0, 1fr); }
   .lista-pauta { position: static; max-height: none; }
-  .kanban { grid-template-columns: repeat(5, minmax(250px, 80vw)); }
+  .kanban { grid-template-columns: repeat(6, minmax(250px, 80vw)); }
 }
 @media (max-width: 600px) {
   .topo { padding: 10px 14px; position: static; gap: 8px; }

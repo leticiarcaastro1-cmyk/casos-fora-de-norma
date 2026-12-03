@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import { atualizarCaso, useCasos } from '@/lib/dados';
-import { ETAPAS, type Caso, type Etapa } from '@/lib/types';
+import { ETAPAS, encerrado, type Caso, type Etapa } from '@/lib/types';
 import { brl, fd, fdc, filialCurta, normaliza, relativo } from '@/lib/format';
 import { Deliberar } from '@/components/Deliberar';
 import { useToast } from '@/components/ui';
@@ -19,7 +19,8 @@ export default function Fila() {
   const [arrastando, setArrastando] = useState<string | null>(null);
   const [sobre, setSobre] = useState<Etapa | null>(null);
   const [deliberar, setDeliberar] = useState<Caso | null>(null);
-  const [verTodosDelib, setVerTodosDelib] = useState(false);
+  const [resolver, setResolver] = useState<Caso | null>(null);
+  const [verTodos, setVerTodos] = useState<Record<string, boolean>>({});
 
   const pautas = useMemo(
     () => [...new Set((casos ?? []).map((c) => c.pauta).filter(Boolean) as string[])].sort().reverse(),
@@ -43,11 +44,11 @@ export default function Fila() {
   }, [casos, busca, pauta]);
 
   const porEtapa = useMemo(() => {
-    const m: Record<Etapa, Caso[]> = { nova: [], tratativa: [], aguardando: [], pauta: [], deliberado: [] };
+    const m: Record<Etapa, Caso[]> = { nova: [], tratativa: [], aguardando: [], pauta: [], deliberado: [], resolvido: [] };
     filtrados.forEach((c) => (m[c.etapa] ?? m.nova).push(c));
     (Object.keys(m) as Etapa[]).forEach((k) =>
       m[k].sort((a, b) =>
-        k === 'deliberado'
+        encerrado(k)
           ? (b.data_resolucao ?? '').localeCompare(a.data_resolucao ?? '') || b.updated_at.localeCompare(a.updated_at)
           : (a.pauta ?? '9999').localeCompare(b.pauta ?? '9999') || a.nome.localeCompare(b.nome),
       ),
@@ -55,7 +56,7 @@ export default function Fila() {
     return m;
   }, [filtrados]);
 
-  const ativos = filtrados.filter((c) => c.etapa !== 'deliberado');
+  const ativos = filtrados.filter((c) => !encerrado(c.etapa));
   const custoAberto = ativos.reduce((s, c) => s + (Number(c.custo_sol) || 0), 0);
   const semCusto = ativos.filter((c) => c.custo_sol == null).length;
 
@@ -63,6 +64,10 @@ export default function Fila() {
     if (c.etapa === para) return;
     if (para === 'deliberado') {
       setDeliberar(c);
+      return;
+    }
+    if (para === 'resolvido') {
+      setResolver(c);
       return;
     }
     try {
@@ -81,7 +86,8 @@ export default function Fila() {
       ['origem', 'Origem do pedido'], ['solicitacao', 'Solicitação'], ['contexto', 'Contexto clínico'],
       ['custo_sol', 'Custo solicitado (R$)'], ['base_custo', 'Base do custo'], ['alternativa', 'Alternativa'],
       ['custo_alt', 'Custo alternativa (R$)'], ['tratativa', 'Resumo da tratativa'], ['desfecho', 'Desfecho'],
-      ['sugestao', 'Sugestão Fid'], ['deliberacao', 'Deliberação'], ['data_resolucao', 'Data da deliberação'],
+      ['sugestao', 'Sugestão Fid'], ['deliberacao', 'Deliberação'], ['resolucao', 'Como foi resolvido (sem deliberação)'],
+      ['data_resolucao', 'Data de encerramento'],
       ['updated_by_nome', 'Última alteração por'], ['updated_at', 'Última alteração em'],
     ];
     const cel = (k: keyof Caso, c: Caso) => {
@@ -143,7 +149,7 @@ export default function Fila() {
           {ETAPAS.map((et) => {
             let lista = porEtapa[et.id];
             const total = lista.length;
-            if (et.id === 'deliberado' && !verTodosDelib) lista = lista.slice(0, LIMITE_DELIBERADOS);
+            if (encerrado(et.id) && !verTodos[et.id]) lista = lista.slice(0, LIMITE_DELIBERADOS);
             return (
               <section
                 key={et.id}
@@ -198,6 +204,7 @@ export default function Fila() {
                         {c.desfecho && <span className="chip">{c.desfecho}</span>}
                       </div>
                       {et.id === 'deliberado' && c.deliberacao && <div className="cc-delib">{c.deliberacao}</div>}
+                      {et.id === 'resolvido' && c.resolucao && <div className="cc-delib resolvido">{c.resolucao}</div>}
                       <div className="cc-rodape">
                         <span className="mut">
                           {relativo(c.updated_at)}
@@ -220,9 +227,9 @@ export default function Fila() {
                     </article>
                   ))}
                   {!lista.length && <p className="vazio">Nenhum caso</p>}
-                  {et.id === 'deliberado' && total > LIMITE_DELIBERADOS && (
-                    <button className="b-lin mini" onClick={() => setVerTodosDelib((v) => !v)}>
-                      {verTodosDelib ? 'Mostrar só os recentes' : `Ver todos os ${total}`}
+                  {encerrado(et.id) && total > LIMITE_DELIBERADOS && (
+                    <button className="b-lin mini" onClick={() => setVerTodos((v) => ({ ...v, [et.id]: !v[et.id] }))}>
+                      {verTodos[et.id] ? 'Mostrar só os recentes' : `Ver todos os ${total}`}
                     </button>
                   )}
                 </div>
@@ -237,6 +244,7 @@ export default function Fila() {
         </div>
       )}
       <Deliberar caso={deliberar} desfechos={desfechos} onFechar={() => setDeliberar(null)} />
+      <Deliberar caso={resolver} desfechos={desfechos} onFechar={() => setResolver(null)} modo="resolver" />
     </>
   );
 }

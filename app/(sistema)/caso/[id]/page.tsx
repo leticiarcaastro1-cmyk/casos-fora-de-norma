@@ -32,6 +32,7 @@ export default function Ficha() {
   const [conflitos, setConflitos] = useState<{ campos: string[]; quem: string } | null>(null);
   const [salvando, setSalvando] = useState(false);
   const [deliberar, setDeliberar] = useState(false);
+  const [resolver, setResolver] = useState(false);
   const [excluir, setExcluir] = useState(false);
   const ultimaVersao = useRef<string | null>(null);
 
@@ -132,6 +133,7 @@ export default function Ficha() {
   async function mudarEtapa(e: Etapa) {
     if (!caso || e === caso.etapa) return;
     if (e === 'deliberado') return setDeliberar(true);
+    if (e === 'resolvido') return setResolver(true);
     try {
       await atualizarCaso(caso.id, { etapa: e });
       buscarEventos(caso.id);
@@ -189,10 +191,12 @@ export default function Ficha() {
       <div className="etapas" role="group" aria-label="Etapa do caso">
         {ETAPAS.map((e, i) => {
           const idx = ETAPAS.findIndex((x) => x.id === caso.etapa);
+          // Resolvido sem deliberação não passa necessariamente por pauta/deliberação
+          const pulou = caso.etapa === 'resolvido' && (e.id === 'pauta' || e.id === 'deliberado');
           return (
             <button
               key={e.id}
-              className={`etapa${e.id === caso.etapa ? ' atual' : i < idx ? ' feita' : ''}`}
+              className={`etapa${e.id === caso.etapa ? ' atual' : i < idx && !pulou ? ' feita' : ''}`}
               onClick={() => mudarEtapa(e.id)}
               title={e.dica}
             >
@@ -210,6 +214,13 @@ export default function Ficha() {
           <b>Deliberado{caso.data_resolucao ? ` em ${fd(caso.data_resolucao)}` : ''}</b>
           {caso.desfecho && <span className="chip">{caso.desfecho}</span>}
           <p>{caso.deliberacao}</p>
+        </div>
+      )}
+      {caso.etapa === 'resolvido' && (
+        <div className="delib-box resolvido">
+          <b>Resolvido sem deliberação{caso.data_resolucao ? ` em ${fd(caso.data_resolucao)}` : ''}</b>
+          {caso.desfecho && <span className="chip">{caso.desfecho}</span>}
+          {caso.resolucao && <p>{caso.resolucao}</p>}
         </div>
       )}
 
@@ -295,6 +306,13 @@ export default function Ficha() {
         caso={deliberar ? caso : null}
         desfechos={desfechos}
         onFechar={() => setDeliberar(false)}
+        onFeito={() => buscarEventos(caso.id)}
+      />
+      <Deliberar
+        caso={resolver ? caso : null}
+        desfechos={desfechos}
+        modo="resolver"
+        onFechar={() => setResolver(false)}
         onFeito={() => buscarEventos(caso.id)}
       />
       <Modal aberto={excluir} titulo="Excluir caso" onFechar={() => setExcluir(false)} largura={440}>

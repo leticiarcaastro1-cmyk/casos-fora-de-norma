@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { atualizarCaso, atualizarSessao, buscarEventos, useCasos, usePresenca, useSessao } from '@/lib/dados';
 import { brl, fd, filialCurta, hoje } from '@/lib/format';
-import { nomeEtapa, type Caso } from '@/lib/types';
+import { encerrado, nomeEtapa, type Caso } from '@/lib/types';
 import { Historico } from '@/components/Historico';
 import { Evidencias } from '@/components/Evidencias';
 import { Modal, Presentes, useToast } from '@/components/ui';
@@ -55,17 +55,17 @@ export default function ReuniaoPauta() {
         .filter((c) => c.pauta === pauta)
         .sort(
           (a, b) =>
-            Number(a.etapa === 'deliberado') - Number(b.etapa === 'deliberado') || a.nome.localeCompare(b.nome),
+            Number(encerrado(a.etapa)) - Number(encerrado(b.etapa)) || a.nome.localeCompare(b.nome),
         ),
     [casos, pauta],
   );
-  const deliberados = lista.filter((c) => c.etapa === 'deliberado').length;
+  const deliberados = lista.filter((c) => encerrado(c.etapa)).length;
 
   const atualId = sigo
     ? sessao?.caso_id ?? null
     : sel && lista.some((c) => c.id === sel)
       ? sel
-      : lista.find((c) => c.etapa !== 'deliberado')?.id ?? lista[0]?.id ?? null;
+      : lista.find((c) => !encerrado(c.etapa))?.id ?? lista[0]?.id ?? null;
   const atual = (casos ?? []).find((c) => c.id === atualId) ?? null;
 
   const presentes = usePresenca(
@@ -107,13 +107,13 @@ export default function ReuniaoPauta() {
   function proximoDepois(id: string, listaAtual: Caso[]) {
     const i = listaAtual.findIndex((c) => c.id === id);
     const depois = [...listaAtual.slice(i + 1), ...listaAtual.slice(0, i)];
-    return depois.find((c) => c.etapa !== 'deliberado' && c.id !== id) ?? null;
+    return depois.find((c) => !encerrado(c.etapa) && c.id !== id) ?? null;
   }
 
   async function avancar(idAtual: string) {
     const prox = proximoDepois(idAtual, lista);
     if (prox) await selecionar(prox.id);
-    else toast('Todos os casos desta pauta foram deliberados.');
+    else toast('Todos os casos desta pauta foram concluídos.');
   }
 
   if (!casos || !sessao) return <div className="centro mut">Carregando pauta…</div>;
@@ -142,11 +142,11 @@ export default function ReuniaoPauta() {
             ))}
           </select>
         </label>
-        <div className="progresso" title={`${deliberados} de ${lista.length} deliberados`}>
+        <div className="progresso" title={`${deliberados} de ${lista.length} concluídos (deliberados ou resolvidos)`}>
           <div style={{ width: `${lista.length ? (deliberados / lista.length) * 100 : 0}%` }} />
         </div>
         <span className="mut">
-          <b>{deliberados}</b> de <b>{lista.length}</b> deliberados
+          <b>{deliberados}</b> de <b>{lista.length}</b> concluídos
         </span>
         <span className="sp" />
         <Presentes lista={outros} rotulo="Na reunião:" />
@@ -194,7 +194,7 @@ export default function ReuniaoPauta() {
               return (
                 <li key={c.id}>
                   <button className={`item-pauta${c.id === atualId ? ' atual' : ''}`} onClick={() => selecionar(c.id)}>
-                    <span className={`bolinha ${c.etapa === 'deliberado' ? 'ok' : 'pend'}`} />
+                    <span className={`bolinha ${encerrado(c.etapa) ? 'ok' : 'pend'}`} />
                     <span className="ip-txt">
                       <b>{c.nome}</b>
                       <span className="mut">{c.solicitacao}</span>
@@ -377,6 +377,12 @@ function PainelDeliberacao({
           <option key={d} value={d} />
         ))}
       </datalist>
+      {caso.etapa === 'resolvido' && (
+        <div className="delib-box resolvido">
+          <b>Resolvido sem deliberação{caso.data_resolucao ? ` em ${fd(caso.data_resolucao)}` : ''}</b>
+          {caso.resolucao && <p>{caso.resolucao}</p>}
+        </div>
+      )}
       <div className="pd-grid">
         <label className="campo">
           Desfecho / próximo passo
@@ -409,7 +415,7 @@ function PainelDeliberacao({
         >
           Salvar e manter pendente
         </button>
-        {caso.etapa === 'deliberado' && (
+        {encerrado(caso.etapa) && (
           <button className="b-lin" disabled={salvando} onClick={() => gravar({ etapa: 'tratativa' }, 'Caso reaberto.')}>
             Reabrir
           </button>
@@ -425,7 +431,7 @@ function PainelDeliberacao({
           onClick={async () => {
             if (
               await gravar(
-                { pauta: novaPauta, ...(caso.etapa === 'deliberado' ? { etapa: 'pauta' as const } : {}) },
+                { pauta: novaPauta, ...(encerrado(caso.etapa) ? { etapa: 'pauta' as const } : {}) },
                 `Caso levado para a pauta de ${fd(novaPauta)}.`,
               )
             )

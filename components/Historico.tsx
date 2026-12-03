@@ -16,6 +16,8 @@ function descricao(e: Evento) {
       return e.para ? `Levou para a pauta de ${fd(e.para)}${e.de ? ` (era ${fd(e.de)})` : ''}` : 'Retirou da pauta';
     case 'deliberacao':
       return 'Registrou deliberação';
+    case 'resolucao':
+      return 'Resolveu sem deliberação';
     case 'edicao':
       return e.texto ?? 'Editou o caso';
     case 'evidencia':
@@ -82,9 +84,10 @@ export function Historico({ casoId, limite, compacto }: { casoId: string; limite
                 <b>{e.autor_nome || 'Sistema'}</b>
                 <span className="mut">{fdh(e.created_at)}</span>
               </div>
-              {e.tipo === 'nota' || e.tipo === 'deliberacao' ? (
+              {e.tipo === 'nota' || e.tipo === 'deliberacao' || e.tipo === 'resolucao' ? (
                 <>
                   {e.tipo === 'deliberacao' && <div className="ev-rot">Deliberação</div>}
+                  {e.tipo === 'resolucao' && <div className="ev-rot">Resolvido sem deliberação</div>}
                   <div className="ev-texto">{e.texto}</div>
                 </>
               ) : (
