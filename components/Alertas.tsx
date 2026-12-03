@@ -13,7 +13,7 @@ import {
   useUsuarios,
   type Notificacao,
 } from '@/lib/dados';
-import { PALAVRAS_TEXTO, SLA_ATUACAO, SLA_SUGESTAO, sugestoes, turnoAtual, type Sugestao } from '@/lib/base';
+import { SLA_ATUACAO, SLA_SUGESTAO, sugestoes, turnoAtual, type Sugestao } from '@/lib/base';
 import { fdh } from '@/lib/format';
 
 type Painel = 'sugestoes' | 'atuacao' | 'notificacoes' | 'lembrete' | null;
@@ -123,8 +123,7 @@ export function AlertasProvider({ children }: { children: React.ReactNode }) {
 
       <Modal aberto={painel === 'sugestoes'} titulo="Casos sugeridos para a Fidelização" onFechar={fechar} largura={760}>
         <p className="mut" style={{ marginTop: 0 }}>
-          Solicitações pendentes com <b>{PALAVRAS_TEXTO}</b> no procedimento, a partir do <b>D{SLA_SUGESTAO}</b>, que ainda não
-          estão no sistema. {rotuloBase}.
+          {rotuloBase}.
         </p>
         <ListaSugestoes lista={listaSug} onIr={fechar} />
         <div className="rodape-modal">
@@ -136,7 +135,6 @@ export function AlertasProvider({ children }: { children: React.ReactNode }) {
 
       <Modal aberto={painel === 'atuacao'} titulo="Possíveis casos pendentes de atuação" onFechar={fechar} largura={820}>
         <p className="mut" style={{ marginTop: 0 }}>
-          A partir do <b>D{SLA_ATUACAO}</b>, com <b>{PALAVRAS_TEXTO}</b> no procedimento, e ainda <b>fora da Fila de casos</b>.{' '}
           {rotuloBase}.
         </p>
         <ListaSugestoes lista={listaAtu} onIr={fechar} notificar={{ nome, enviadas }} />
