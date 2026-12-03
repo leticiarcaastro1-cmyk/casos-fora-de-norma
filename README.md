@@ -73,7 +73,7 @@ npm run dev                  # abre em http://localhost:3000
 ```
 
 ## Base do SIGO e sugestões de casos
-- Quem tem o perfil **sobe a base** (hoje: Izabela; administradoras também podem) em **Base SIGO**: exportação .xlsx da tabela *Análise de SLA, por Beneficiário* do Power BI (Visão Usuários → linha 18 - Fidelização Médica Credenciamento). Lembrete automático para subir 3x ao dia (manhã a partir das 6h, tarde a partir das 12h, noite a partir das 18h).
+- Quem tem o perfil **sobe a base** (hoje: só a Izabela; perfil definido pela coluna importa_base em emails_autorizados) em **Base SIGO**: exportação .xlsx da tabela *Análise de SLA, por Beneficiário* do Power BI (Visão Usuários → linha 18 - Fidelização Médica Credenciamento). Lembrete automático para subir 3x ao dia (manhã a partir das 6h, tarde a partir das 12h, noite a partir das 18h).
 - Regras (em `lib/base.ts`): procedimento com imunobiológica, tumores, quimioterapia, antineoplásica ou oncológica; agrupado por carteira; ignora quem já está na Fila de casos.
   - **Gerentes:** pop-up "Casos sugeridos" a partir do **D9**, com **Adicionar caso** já preenchido.
   - **Administradoras:** pop-up "Possíveis casos pendentes de atuação" a partir do **D12**, com **Notificar usuário** (mensagem padrão + mensagem opcional).

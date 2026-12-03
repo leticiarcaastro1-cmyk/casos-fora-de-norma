@@ -23,7 +23,7 @@ export default function BaseSigo() {
   const listaSug = useMemo(() => (casos ? sugestoes(pendencias, casos, SLA_SUGESTAO) : []), [pendencias, casos]);
   const listaAtu = useMemo(() => (casos ? sugestoes(pendencias, casos, SLA_ATUACAO) : []), [pendencias, casos]);
 
-  if (!admin && !importaBase) return <div className="aviso">Esta área é para quem atualiza a base do SIGO.</div>;
+  if (!importaBase) return <div className="aviso">Esta área é só para quem atualiza a base do SIGO.</div>;
 
   const turno = turnoAtual();
   const benef = new Set(pendencias.map((p) => p.carteira)).size;

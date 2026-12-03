@@ -46,7 +46,7 @@ export function Topo() {
             )}
           </Link>
         )}
-        {(admin || importaBase) && (
+        {importaBase && (
           <Link href="/base" className={ativo('/base')}>
             Base SIGO
             {alertas.baseAtrasada && (
