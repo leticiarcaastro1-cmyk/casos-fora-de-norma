@@ -10,6 +10,7 @@ interface AuthCtx {
   perfil: Perfil | null;
   acesso: boolean | null; // null = verificando
   admin: boolean;
+  importaBase: boolean;
   nome: string;
   salvarNome: (n: string) => Promise<void>;
   sair: () => Promise<void>;
@@ -21,6 +22,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [perfil, setPerfil] = useState<Perfil | null>(null);
   const [acesso, setAcesso] = useState<boolean | null>(null);
   const [admin, setAdmin] = useState(false);
+  const [importaBase, setImportaBase] = useState(false);
 
   useEffect(() => {
     if (!configurado()) {
@@ -39,6 +41,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setPerfil(null);
       setAcesso(null);
       setAdmin(false);
+      setImportaBase(false);
       return;
     }
     let vivo = true;
@@ -50,6 +53,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const { data: adm } = await c.rpc('eh_admin');
       if (!vivo) return;
       setAdmin(Boolean(adm));
+      const email = (session?.user?.email || '').toLowerCase();
+      const { data: meu } = await c.from('emails_autorizados').select('importa_base').eq('email', email).maybeSingle();
+      if (!vivo) return;
+      setImportaBase(Boolean((meu as any)?.importa_base));
       const { data } = await c.from('perfis').select('id,email,nome').eq('id', uid).maybeSingle();
       if (vivo) setPerfil((data as Perfil) ?? null);
     })();
@@ -80,7 +87,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const nome = (perfil?.nome || session?.user?.email?.split('@')[0] || 'Você').trim();
 
   return (
-    <Ctx.Provider value={{ session, perfil, acesso, admin, nome, salvarNome, sair }}>{children}</Ctx.Provider>
+    <Ctx.Provider value={{ session, perfil, acesso, admin, importaBase, nome, salvarNome, sair }}>{children}</Ctx.Provider>
   );
 }
 

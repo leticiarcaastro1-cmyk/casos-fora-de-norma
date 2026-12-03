@@ -240,7 +240,7 @@ dialog.modal::backdrop { background: rgba(10, 30, 60, 0.45); }
 .acoes-linha { text-align: right; }
 .acoes-linha > button { margin: 0 0 4px 6px; }
 @media (max-width: 760px) { .form-acesso { grid-template-columns: minmax(0, 1fr); } }
-.nav a .badge { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 5px; margin-left: 6px; border-radius: 9px; background: var(--laranja); color: #fff; font-size: 11px; vertical-align: 1px; }
+.nav a .badge { margin-left: 6px; vertical-align: 1px; }
 .card.pedidos { border-left: 4px solid var(--laranja); }
 .login-caixa .botao { width: 100%; }
 
@@ -261,3 +261,34 @@ dialog.modal::backdrop { background: rgba(10, 30, 60, 0.45); }
 .ev-evidencia::before { background: var(--laranja); }
 .evidencias.compacto .tipo-arq { width: 30px; height: 30px; font-size: 9.5px; }
 .cp-evid h3 { font-size: 14px; color: var(--azul2); margin-bottom: 8px; }
+
+/* ---------- Base SIGO, sugestões e avisos ---------- */
+.sino { position: relative; background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.5); padding: 7px 10px; font-weight: bold; }
+.sino .badge, .nav a .badge { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--laranja); color: #fff; font-size: 11px; }
+.sino .badge { position: absolute; top: -7px; right: -7px; }
+.sino.sug .badge { position: static; margin-left: 4px; }
+.lista-sug { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; max-height: 60vh; overflow: auto; }
+.lista-sug li { border-bottom: 1px solid var(--borda); padding: 9px 0; }
+.lista-sug li:last-child { border-bottom: 0; }
+.sug-linha { display: flex; gap: 10px; align-items: flex-start; }
+.sla { flex: none; min-width: 42px; text-align: center; font-weight: bold; font-size: 12.5px; border-radius: 6px; padding: 5px 6px; background: var(--laranjacl); color: #b36200; }
+.sla.alto { background: var(--vermelhocl); color: var(--vermelho); }
+.sug-info { flex: 1; display: flex; flex-direction: column; gap: 1px; }
+.sug-acoes { display: flex; flex-direction: column; gap: 4px; align-items: stretch; }
+.avisado { color: var(--azul2); }
+.form-notif { margin: 8px 0 2px 52px; padding: 10px; background: var(--bg); border-radius: 8px; display: flex; flex-direction: column; gap: 8px; }
+.msg-padrao { font-size: 13px; background: #fff; border: 1px solid var(--borda); border-radius: 6px; padding: 7px 9px; color: var(--cinza); }
+.lista-notif { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.lista-notif li { border: 1px solid var(--borda); border-left: 4px solid var(--laranja); border-radius: 8px; padding: 9px 11px; }
+.lista-notif li.lida { border-left-color: var(--borda); opacity: .75; }
+.msg-extra { margin: 2px 0; font-style: italic; }
+.acoes-notif { display: flex; gap: 6px; margin-top: 6px; }
+.cifras-base { display: flex; gap: 10px; flex-wrap: wrap; }
+.cifras-base > div { background: var(--bg); border-radius: 8px; padding: 8px 12px; display: flex; flex-direction: column; min-width: 140px; }
+.cifras-base b { font-size: 18px; }
+.passos-base { margin: 0 0 12px; padding-left: 20px; display: flex; flex-direction: column; gap: 3px; }
+.tabs-base { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+.tabs-base button { background: #fff; border: 1px solid var(--borda); color: var(--cinza); }
+.tabs-base button.on { background: var(--azul); color: #fff; border-color: var(--azul); }
+.sug-novo { border-left: 4px solid var(--laranja); }
+@media (max-width: 600px) { .form-notif { margin-left: 0; } .sug-linha { flex-wrap: wrap; } }

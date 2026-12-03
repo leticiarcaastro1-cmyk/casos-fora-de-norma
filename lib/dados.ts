@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { sb } from './supabase';
 import type { Caso, CasoEditavel, Evento, Evidencia, Sessao } from './types';
+import type { Pendencia } from './base';
 
 /* ------------------------------------------------------------------ */
 /* Aviso local: o que esta aba grava aparece na hora, mesmo antes do   */
@@ -440,4 +441,172 @@ export async function removerEvidencia(ev: Evidencia) {
   if (error) throw new Error(msg(error));
   if (!data?.length) throw new Error('Só quem anexou (ou uma administradora) pode remover esta evidência.');
   await c.storage.from('evidencias').remove([ev.caminho]);
+}
+
+/* ------------------------------------------------------------------ */
+/* Base de solicitações pendentes (SIGO) e notificações                */
+/* ------------------------------------------------------------------ */
+
+export interface Importacao {
+  id: string;
+  importado_em: string;
+  importado_por: string | null;
+  arquivo: string | null;
+  linhas: number;
+}
+
+/** Última base importada e suas linhas, ao vivo (recarrega quando alguém sobe uma nova). */
+export function useBase(ativo = true) {
+  const [importacao, setImportacao] = useState<Importacao | null | undefined>(undefined);
+  const [pendencias, setPendencias] = useState<Pendencia[]>([]);
+  const [versao, setVersao] = useState(0);
+  useEffect(() => {
+    if (!ativo) return;
+    let vivo = true;
+    const c = sb();
+    const carregar = async () => {
+      const { data: imp } = await c
+        .from('importacoes_base')
+        .select('*')
+        .order('importado_em', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (!vivo) return;
+      if (!imp) {
+        setImportacao(null);
+        setPendencias([]);
+        return;
+      }
+      const todas: Pendencia[] = [];
+      for (let de = 0; de < 20000; de += 1000) {
+        const { data } = await c
+          .from('pendencias')
+          .select('*')
+          .eq('importacao_id', imp.id)
+          .range(de, de + 999);
+        todas.push(...((data ?? []) as Pendencia[]));
+        if (!data || data.length < 1000) break;
+      }
+      if (!vivo) return;
+      setImportacao(imp as Importacao);
+      setPendencias(todas);
+    };
+    const ch = c
+      .channel(nomeCanal('base'))
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'importacoes_base' }, () => {
+        if (vivo) setTimeout(carregar, 1500); // espera as linhas terminarem de gravar
+      })
+      .subscribe((s) => s === 'SUBSCRIBED' && vivo && carregar());
+    carregar();
+    return () => {
+      vivo = false;
+      c.removeChannel(ch);
+    };
+  }, [ativo, versao]);
+  return { importacao, pendencias, recarregar: () => setVersao((v) => v + 1) };
+}
+
+export async function importarBase(arquivo: string, linhas: Pendencia[]) {
+  const { data, error } = await sb().rpc('importar_pendencias', { p_arquivo: arquivo, p_linhas: linhas });
+  if (error) {
+    if (/SEM_PERMISSAO_IMPORTAR/.test(error.message)) throw new Error('Seu usuário não tem permissão para subir a base.');
+    if (/BASE_VAZIA/.test(error.message)) throw new Error('O arquivo não tem linhas válidas.');
+    throw new Error(msg(error));
+  }
+  return data as { id: string; linhas: number };
+}
+
+export interface Usuario {
+  email: string;
+  nome: string | null;
+  admin: boolean;
+  importa_base?: boolean;
+}
+export function useUsuarios(ativo = true) {
+  const [lista, setLista] = useState<Usuario[]>([]);
+  useEffect(() => {
+    if (!ativo) return;
+    let vivo = true;
+    sb()
+      .from('emails_autorizados')
+      .select('email,nome,admin')
+      .order('nome')
+      .then(({ data }) => vivo && setLista((data ?? []) as Usuario[]));
+    return () => {
+      vivo = false;
+    };
+  }, [ativo]);
+  return lista;
+}
+
+export interface Notificacao {
+  id: string;
+  para_email: string;
+  de_nome: string | null;
+  carteira: string | null;
+  beneficiario: string | null;
+  procedimento: string | null;
+  sla_total: number | null;
+  mensagem_padrao: string;
+  mensagem: string | null;
+  lida_em: string | null;
+  criado_em: string;
+}
+
+/** Notificações recebidas por mim (e, para administradoras, todas as enviadas, para saber quem já foi avisado). */
+export function useNotificacoes(email: string | null | undefined) {
+  const [todas, setTodas] = useState<Notificacao[]>([]);
+  const [versao, setVersao] = useState(0);
+  useEffect(() => {
+    if (!email) return;
+    let vivo = true;
+    const c = sb();
+    const carregar = async () => {
+      const { data } = await c
+        .from('notificacoes')
+        .select('*')
+        .order('criado_em', { ascending: false })
+        .limit(300);
+      if (vivo) setTodas((data ?? []) as Notificacao[]);
+    };
+    const ch = c
+      .channel(nomeCanal('notificacoes'))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'notificacoes' }, () => vivo && carregar())
+      .subscribe((s) => s === 'SUBSCRIBED' && vivo && carregar());
+    carregar();
+    return () => {
+      vivo = false;
+      c.removeChannel(ch);
+    };
+  }, [email, versao]);
+  const eu = (email || '').toLowerCase();
+  return {
+    minhas: todas.filter((n) => n.para_email === eu),
+    enviadas: todas,
+    recarregar: () => setVersao((v) => v + 1),
+  };
+}
+
+export async function notificar(n: {
+  para_email: string;
+  carteira: string;
+  beneficiario: string;
+  procedimento: string;
+  sla_total: number;
+  mensagem_padrao: string;
+  mensagem?: string;
+}) {
+  const { error } = await sb()
+    .from('notificacoes')
+    .insert({ ...n, mensagem: n.mensagem?.trim() || null });
+  if (error) {
+    if (/DESTINATARIO_SEM_ACESSO/.test(error.message)) throw new Error('Essa pessoa não tem acesso ao sistema.');
+    throw new Error(msg(error));
+  }
+}
+
+export async function marcarLida(ids: string[]) {
+  if (!ids.length) return;
+  const { error } = await sb().from('notificacoes').update({ lida_em: new Date().toISOString() }).in('id', ids);
+  if (error) throw new Error(msg(error));
 }
