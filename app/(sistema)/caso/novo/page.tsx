@@ -3,7 +3,6 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import { criarCaso, useCasos } from '@/lib/dados';
-import { hoje } from '@/lib/format';
 import { CasoForm, deForm, formVazio, numeroInvalido, type FormCaso } from '@/components/CasoForm';
 import { useToast } from '@/components/ui';
 
@@ -11,7 +10,7 @@ export default function NovoCaso() {
   const router = useRouter();
   const toast = useToast();
   const { casos } = useCasos();
-  const [form, setForm] = useState<FormCaso>(() => formVazio(hoje()));
+  const [form, setForm] = useState<FormCaso>(() => formVazio(''));
   const [salvando, setSalvando] = useState(false);
 
   const desfechos = useMemo(
