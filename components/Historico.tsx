@@ -18,6 +18,8 @@ function descricao(e: Evento) {
       return 'Registrou deliberação';
     case 'edicao':
       return e.texto ?? 'Editou o caso';
+    case 'evidencia':
+      return e.texto ?? 'Evidência';
     default:
       return 'Tratativa';
   }

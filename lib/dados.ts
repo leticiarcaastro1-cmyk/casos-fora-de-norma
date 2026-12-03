@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { sb } from './supabase';
-import type { Caso, CasoEditavel, Evento, Sessao } from './types';
+import type { Caso, CasoEditavel, Evento, Evidencia, Sessao } from './types';
 
 /* ------------------------------------------------------------------ */
 /* Aviso local: o que esta aba grava aparece na hora, mesmo antes do   */
@@ -350,4 +350,94 @@ export function useSolicitacoes(ativo: boolean) {
 export async function decidirSolicitacao(id: string, status: 'aprovado' | 'recusado') {
   const { error } = await sb().from('solicitacoes_acesso').update({ status }).eq('id', id);
   if (error) throw new Error(msg(error));
+}
+
+/* ------------------------------------------------------------------ */
+/* Evidências anexadas (arquivos numa pasta privada do Supabase)       */
+/* ------------------------------------------------------------------ */
+export const LIMITE_EVIDENCIA = 25 * 1024 * 1024;
+
+export function useEvidencias(casoId: string | null | undefined) {
+  const [lista, setLista] = useState<Evidencia[] | null>(null);
+  const [versao, setVersao] = useState(0);
+  useEffect(() => {
+    if (!casoId) {
+      setLista(null);
+      return;
+    }
+    let vivo = true;
+    setLista(null);
+    const c = sb();
+    const carregar = async () => {
+      const { data } = await c
+        .from('evidencias')
+        .select('*')
+        .eq('caso_id', casoId)
+        .order('created_at', { ascending: false });
+      if (vivo) setLista((data ?? []) as Evidencia[]);
+    };
+    const ch = c
+      .channel(nomeCanal('evidencias'))
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'evidencias', filter: `caso_id=eq.${casoId}` },
+        () => vivo && carregar(),
+      )
+      .subscribe((s) => s === 'SUBSCRIBED' && vivo && carregar());
+    carregar();
+    return () => {
+      vivo = false;
+      c.removeChannel(ch);
+    };
+  }, [casoId, versao]);
+  return { evidencias: lista, recarregar: () => setVersao((v) => v + 1) };
+}
+
+const nomeSeguro = (n: string) =>
+  n
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^A-Za-z0-9._-]+/g, '_')
+    .replace(/_+/g, '_')
+    .slice(-120) || 'arquivo';
+
+export async function anexarEvidencia(casoId: string, arquivo: File, descricao: string) {
+  if (arquivo.size > LIMITE_EVIDENCIA) throw new Error(`"${arquivo.name}" passa de 25 MB.`);
+  const id = typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : String(Date.now());
+  const caminho = `${casoId}/${id}-${nomeSeguro(arquivo.name)}`;
+  const c = sb();
+  const up = await c.storage.from('evidencias').upload(caminho, arquivo, {
+    contentType: arquivo.type || 'application/octet-stream',
+    upsert: false,
+  });
+  if (up.error) throw new Error(msg(up.error));
+  const { error } = await c.from('evidencias').insert({
+    caso_id: casoId,
+    caminho,
+    nome: arquivo.name,
+    descricao: descricao.trim() || null,
+    tipo: arquivo.type || null,
+    tamanho: arquivo.size,
+  });
+  if (error) {
+    await c.storage.from('evidencias').remove([caminho]);
+    throw new Error(msg(error));
+  }
+}
+
+/** Link temporário (5 min) para abrir ou baixar o arquivo. */
+export async function linkEvidencia(caminho: string, baixar?: string) {
+  const { data, error } = await sb()
+    .storage.from('evidencias')
+    .createSignedUrl(caminho, 300, baixar ? { download: baixar } : undefined);
+  if (error || !data?.signedUrl) throw new Error(msg(error || 'Não foi possível abrir o arquivo.'));
+  return data.signedUrl;
+}
+
+export async function removerEvidencia(ev: Evidencia) {
+  const c = sb();
+  const { data, error } = await c.from('evidencias').delete().eq('id', ev.id).select('id');
+  if (error) throw new Error(msg(error));
+  if (!data?.length) throw new Error('Só quem anexou (ou uma administradora) pode remover esta evidência.');
+  await c.storage.from('evidencias').remove([ev.caminho]);
 }

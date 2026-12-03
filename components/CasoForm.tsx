@@ -18,7 +18,9 @@ export const paraForm = (c: Caso): FormCaso => {
     f[k] =
       v == null
         ? ''
-        : k === 'custo_sol' || k === 'custo_alt'
+        : k === 'qtd_vidas'
+          ? Number(v).toLocaleString('pt-BR')
+          : k === 'custo_sol' || k === 'custo_alt' || k === 'sinistralidade'
           ? Number(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
           : String(v);
   });
@@ -28,12 +30,14 @@ export const paraForm = (c: Caso): FormCaso => {
 const ehNum = (k: string) => (CAMPOS_NUMERICOS as readonly string[]).includes(k);
 
 /** Aceita "13.380,36", "13380,36", "13380.36" e "R$ 13.380,36". */
-export function parseNum(v: string): number | null {
-  const t = v.trim().replace(/^R\$\s*/i, '');
+export function parseNum(v: string, inteiro = false): number | null {
+  const t = v.trim().replace(/^R\$\s*/i, '').replace(/\s*%$/, '');
   if (!t) return null;
+  if (inteiro) return /^[0-9.\s]+$/.test(t) ? Number(t.replace(/[.\s]/g, '')) : NaN; // "5.509" = 5509
   const s = t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : t;
   return Number(s);
 }
+const INTEIROS = ['idade', 'qtd_vidas'];
 
 /** Converte o formulário para gravar. Com `base`, devolve só o que mudou. */
 export function deForm(f: FormCaso, base?: FormCaso): Partial<CasoEditavel> {
@@ -42,8 +46,8 @@ export function deForm(f: FormCaso, base?: FormCaso): Partial<CasoEditavel> {
     if (base && f[k].trim() === base[k].trim()) return;
     const v = f[k].trim();
     if (ehNum(k)) {
-      const n = parseNum(v);
-      out[k] = n == null || Number.isNaN(n) ? null : k === 'idade' ? Math.round(n) : n;
+      const n = parseNum(v, INTEIROS.includes(k));
+      out[k] = n == null || Number.isNaN(n) ? null : n;
     } else if (k === 'pauta') out[k] = v || null;
     else out[k] = v || null;
   });
@@ -54,8 +58,7 @@ export function deForm(f: FormCaso, base?: FormCaso): Partial<CasoEditavel> {
 /** Aceita "13.380,36" e "13380.36"; avisa se não for número. */
 export function numeroInvalido(f: FormCaso) {
   for (const k of CAMPOS_NUMERICOS) {
-    const v = f[k].trim();
-    const n = parseNum(v);
+    const n = parseNum(f[k], INTEIROS.includes(k));
     if (n != null && Number.isNaN(n)) return k;
   }
   return null;
@@ -72,6 +75,8 @@ export const GRUPOS: { titulo: string; campos: Campo[] }[] = [
       { k: 'filial', rot: 'Filial / Cidade' },
       { k: 'plano', rot: 'Plano' },
       { k: 'contrato', rot: 'Contrato (empresa/individual)' },
+      { k: 'qtd_vidas', rot: 'Qtd. vidas', tipo: 'num', ph: 'ex.: 1.087' },
+      { k: 'sinistralidade', rot: 'Sinistralidade (%)', tipo: 'num', ph: 'ex.: 66,88' },
     ],
   },
   {

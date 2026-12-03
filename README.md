@@ -4,6 +4,7 @@ Sistema web da equipe para tratar casos fora de norma ao vivo. Tudo o que uma pe
 
 - **Fila de casos (Kanban):** colunas Nova → Em tratativa → Aguardando consulta → Em pauta → Deliberado. Arraste o card ou use o seletor "Mover para". Para mover para *Deliberado* o sistema pede a deliberação. Tem busca, filtro por pauta e botão para baixar a planilha (.csv).
 - **Ficha do caso:** todos os dados editáveis e o **histórico de tratativas** (cada registro com autor, data e hora). Mudanças de etapa, pauta, deliberação e edições entram no histórico sozinhas. Mostra quem mais está com a ficha aberta e avisa se alguém alterou o mesmo campo que você.
+- **Evidências:** na ficha (e na reunião de pauta), o botão **Anexar evidência** envia PDF, imagem, Word ou Excel (até 25 MB) para uma pasta privada do Supabase. Só a equipe autorizada abre; cada anexo e remoção entra no histórico.
 - **Reunião de pauta:** escolha a pauta e clique em **Conduzir reunião**. Quem abrir a tela acompanha o condutor caso a caso. Registre a deliberação e o sistema vai para o próximo caso. Também dá para salvar e manter pendente ou levar o caso para outra pauta.
 
 Feito com Next.js (hospedado na Vercel) e Supabase (banco, login e tempo real).
@@ -70,6 +71,9 @@ npm install
 cp .env.example .env.local   # preencha com a URL e a chave
 npm run dev                  # abre em http://localhost:3000
 ```
+
+## Banco de dados
+`supabase/schema.sql` cria a base inicial. As mudanças seguintes (perfil de administradora, pedidos de acesso, Qtd. vidas/Sinistralidade e evidências) foram aplicadas como migrações no próprio projeto do Supabase e podem ser vistas em **Database → Migrations**.
 
 ## Estrutura
 - `supabase/schema.sql`: tabelas, regras de acesso, histórico automático e tempo real

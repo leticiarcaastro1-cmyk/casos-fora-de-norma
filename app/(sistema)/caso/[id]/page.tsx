@@ -7,6 +7,7 @@ import { CAMPOS_EDITAVEIS, ETAPAS, type CasoEditavel, type Etapa } from '@/lib/t
 import { brl, fd, fdh } from '@/lib/format';
 import { CasoForm, deForm, numeroInvalido, paraForm, type FormCaso } from '@/components/CasoForm';
 import { Historico } from '@/components/Historico';
+import { Evidencias } from '@/components/Evidencias';
 import { Deliberar } from '@/components/Deliberar';
 import { Modal, Presentes, useToast } from '@/components/ui';
 import { useAuth } from '@/components/Auth';
@@ -274,12 +275,20 @@ export default function Ficha() {
           </div>
         </section>
 
-        <section className="card">
-          <div className="card-cab">
-            <h2>Histórico de tratativas</h2>
-          </div>
-          <Historico casoId={caso.id} />
-        </section>
+        <div className="coluna-dir">
+          <section className="card">
+            <div className="card-cab">
+              <h2>Evidências</h2>
+            </div>
+            <Evidencias casoId={caso.id} />
+          </section>
+          <section className="card">
+            <div className="card-cab">
+              <h2>Histórico de tratativas</h2>
+            </div>
+            <Historico casoId={caso.id} />
+          </section>
+        </div>
       </div>
 
       <Deliberar

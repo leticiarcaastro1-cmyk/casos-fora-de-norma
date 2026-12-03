@@ -5,6 +5,7 @@ import { atualizarCaso, atualizarSessao, buscarEventos, useCasos, usePresenca, u
 import { brl, fd, filialCurta, hoje } from '@/lib/format';
 import { nomeEtapa, type Caso } from '@/lib/types';
 import { Historico } from '@/components/Historico';
+import { Evidencias } from '@/components/Evidencias';
 import { Modal, Presentes, useToast } from '@/components/ui';
 import { useAuth } from '@/components/Auth';
 
@@ -252,6 +253,14 @@ export default function ReuniaoPauta() {
               <dd>{atual.origem || '—'}</dd>
               <dt>Contrato</dt>
               <dd>{atual.contrato || '—'}</dd>
+              <dt>Vidas · Sinistralidade</dt>
+              <dd>
+                {atual.qtd_vidas != null ? `${Number(atual.qtd_vidas).toLocaleString('pt-BR')} vidas` : '— vidas'}
+                {' · '}
+                {atual.sinistralidade != null
+                  ? `${Number(atual.sinistralidade).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`
+                  : 'sinistralidade não informada'}
+              </dd>
               <dt>Tratativa da Fidelização</dt>
               <dd>{atual.tratativa || '—'}</dd>
               {atual.sugestao && (
@@ -261,6 +270,11 @@ export default function ReuniaoPauta() {
                 </>
               )}
             </dl>
+
+            <div className="cp-evid">
+              <h3>Evidências</h3>
+              <Evidencias casoId={atual.id} compacto />
+            </div>
 
             <PainelDeliberacao
               caso={atual}

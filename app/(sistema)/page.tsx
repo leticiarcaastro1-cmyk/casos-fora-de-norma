@@ -77,6 +77,7 @@ export default function Fila() {
     const cols: [keyof Caso, string][] = [
       ['pauta', 'Data da pauta'], ['etapa', 'Etapa'], ['nome', 'Beneficiário'], ['carteira', 'Carteira'],
       ['idade', 'Idade'], ['filial', 'Filial'], ['plano', 'Plano'], ['contrato', 'Contrato'],
+      ['qtd_vidas', 'Qtd. vidas'], ['sinistralidade', 'Sinistralidade (%)'],
       ['origem', 'Origem do pedido'], ['solicitacao', 'Solicitação'], ['contexto', 'Contexto clínico'],
       ['custo_sol', 'Custo solicitado (R$)'], ['base_custo', 'Base do custo'], ['alternativa', 'Alternativa'],
       ['custo_alt', 'Custo alternativa (R$)'], ['tratativa', 'Resumo da tratativa'], ['desfecho', 'Desfecho'],

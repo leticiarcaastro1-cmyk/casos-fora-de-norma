@@ -21,6 +21,8 @@ export interface Caso {
   filial: string | null;
   plano: string | null;
   contrato: string | null;
+  qtd_vidas: number | null;
+  sinistralidade: number | null;
   origem: string | null;
   solicitacao: string | null;
   contexto: string | null;
@@ -45,16 +47,16 @@ export type CasoEditavel = Omit<
 >;
 
 export const CAMPOS_EDITAVEIS: (keyof CasoEditavel)[] = [
-  'pauta', 'etapa', 'nome', 'carteira', 'idade', 'filial', 'plano', 'contrato', 'origem',
+  'pauta', 'etapa', 'nome', 'carteira', 'idade', 'filial', 'plano', 'contrato', 'qtd_vidas', 'sinistralidade', 'origem',
   'solicitacao', 'contexto', 'custo_sol', 'base_custo', 'alternativa', 'custo_alt',
   'tratativa', 'desfecho', 'sugestao', 'deliberacao',
 ];
-export const CAMPOS_NUMERICOS = ['idade', 'custo_sol', 'custo_alt'] as const;
+export const CAMPOS_NUMERICOS = ['idade', 'custo_sol', 'custo_alt', 'qtd_vidas', 'sinistralidade'] as const;
 
 export interface Evento {
   id: string;
   caso_id: string;
-  tipo: 'criacao' | 'nota' | 'etapa' | 'deliberacao' | 'edicao' | 'pauta';
+  tipo: 'criacao' | 'nota' | 'etapa' | 'deliberacao' | 'edicao' | 'pauta' | 'evidencia';
   texto: string | null;
   de: string | null;
   para: string | null;
@@ -77,4 +79,17 @@ export interface Perfil {
   id: string;
   email: string | null;
   nome: string | null;
+}
+
+export interface Evidencia {
+  id: string;
+  caso_id: string;
+  caminho: string;
+  nome: string;
+  descricao: string | null;
+  tipo: string | null;
+  tamanho: number | null;
+  autor_id: string | null;
+  autor_nome: string | null;
+  created_at: string;
 }
