@@ -169,7 +169,12 @@ export default function Ficha() {
         <Link href="/" className="voltar">
           ← Fila de casos
         </Link>
-        <Presentes lista={outros} rotulo="Também com esta ficha aberta:" />
+        <div className="ficha-topo-dir">
+          <Presentes lista={outros} rotulo="Também com esta ficha aberta:" />
+          <a className="botao b-lin mini" href={`/imprimir/caso/${caso.id}`} target="_blank" rel="noopener">
+            Exportar PDF
+          </a>
+        </div>
       </div>
 
       <div className="ficha-cab">

@@ -6,7 +6,7 @@ import { nomeEtapa, type Evento } from '@/lib/types';
 import { useAuth } from './Auth';
 import { useToast } from './ui';
 
-function descricao(e: Evento) {
+export function descricao(e: Evento) {
   switch (e.tipo) {
     case 'criacao':
       return 'Caso incluído no sistema';
