@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { configurado, sb } from '@/lib/supabase';
+import { Credito } from '@/components/Credito';
 
 export default function SolicitarAcesso() {
   const [nome, setNome] = useState('');
@@ -79,6 +80,7 @@ export default function SolicitarAcesso() {
           </p>
         </form>
       )}
+      <Credito />
     </div>
   );
 }

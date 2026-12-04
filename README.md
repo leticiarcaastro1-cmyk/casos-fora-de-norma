@@ -1,5 +1,8 @@
 # Fidelização Médica · Casos Fora de Norma
 
+> **Idealizado por:** Tania Ramchandani · **com colaboração de:** Letícia Rigueira
+
+
 Sistema web da equipe para tratar casos fora de norma ao vivo. Tudo o que uma pessoa faz aparece na hora para as outras.
 
 - **Fila de casos (Kanban):** colunas Nova → Em tratativa → Aguardando consulta → Em pauta → Deliberado. Arraste o card ou use o seletor "Mover para". Para mover para *Deliberado* o sistema pede a deliberação. Tem busca, filtro por pauta e botão para baixar a planilha (.csv).

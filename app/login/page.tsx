@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { configurado, sb } from '@/lib/supabase';
 import { useAuth } from '@/components/Auth';
+import { Credito } from '@/components/Credito';
 
 export default function Login() {
   const { session } = useAuth();
@@ -68,6 +69,7 @@ export default function Login() {
           <Link href="/solicitar">Não tenho acesso – solicitar</Link>
         </p>
       </form>
+      <Credito />
     </div>
   );
 }
