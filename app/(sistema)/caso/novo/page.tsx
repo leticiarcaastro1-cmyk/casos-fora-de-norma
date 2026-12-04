@@ -31,6 +31,10 @@ function NovoCaso() {
     () => [...new Set((casos ?? []).map((c) => c.desfecho).filter(Boolean) as string[])].sort(),
     [casos],
   );
+  const especialidades = useMemo(
+    () => [...new Set((casos ?? []).map((c) => c.especialidade?.trim()).filter(Boolean) as string[])].sort(),
+    [casos],
+  );
 
   const listaSug = useMemo(() => (casos ? sugestoes(pendencias, casos, SLA_SUGESTAO) : []), [pendencias, casos]);
 
@@ -132,6 +136,7 @@ function NovoCaso() {
             e.preventDefault();
             const inv = numeroInvalido(form);
             if (inv) return toast('Há um valor numérico inválido (idade ou custos).', 'erro');
+            if (!form.especialidade.trim()) return toast('Preencha a especialidade (campo obrigatório).', 'erro');
             setSalvando(true);
             try {
               const dados = deForm(form);
@@ -152,7 +157,7 @@ function NovoCaso() {
             }
           }}
         >
-          <CasoForm valores={form} onChange={(k, v) => setForm((f) => ({ ...f, [k]: v }))} desfechos={desfechos} />
+          <CasoForm valores={form} onChange={(k, v) => setForm((f) => ({ ...f, [k]: v }))} desfechos={desfechos} especialidades={especialidades} />
           <div className="salvar-barra ativa">
             <span className="mut">O caso aparece na hora para toda a equipe.</span>
             <div className="acoes">

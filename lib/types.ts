@@ -23,12 +23,14 @@ export interface Caso {
   carteira: string | null;
   idade: number | null;
   filial: string | null;
+  uf: string | null;
   plano: string | null;
   contrato: string | null;
   qtd_vidas: number | null;
   sinistralidade: number | null;
   origem: string | null;
   solicitacao: string | null;
+  especialidade: string | null;
   contexto: string | null;
   custo_sol: number | null;
   base_custo: string | null;
@@ -52,8 +54,8 @@ export type CasoEditavel = Omit<
 >;
 
 export const CAMPOS_EDITAVEIS: (keyof CasoEditavel)[] = [
-  'pauta', 'etapa', 'nome', 'carteira', 'idade', 'filial', 'plano', 'contrato', 'qtd_vidas', 'sinistralidade', 'origem',
-  'solicitacao', 'contexto', 'custo_sol', 'base_custo', 'alternativa', 'custo_alt',
+  'pauta', 'etapa', 'nome', 'carteira', 'idade', 'filial', 'uf', 'plano', 'contrato', 'qtd_vidas', 'sinistralidade', 'origem',
+  'solicitacao', 'especialidade', 'contexto', 'custo_sol', 'base_custo', 'alternativa', 'custo_alt',
   'tratativa', 'desfecho', 'sugestao', 'deliberacao', 'resolucao',
 ];
 export const CAMPOS_NUMERICOS = ['idade', 'custo_sol', 'custo_alt', 'qtd_vidas', 'sinistralidade'] as const;
@@ -98,3 +100,8 @@ export interface Evidencia {
   autor_nome: string | null;
   created_at: string;
 }
+
+export const UFS = [
+  'AC', 'AL', 'AM', 'AP', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MG', 'MS', 'MT', 'PA', 'PB', 'PE', 'PI', 'PR', 'RJ', 'RN',
+  'RO', 'RR', 'RS', 'SC', 'SE', 'SP', 'TO',
+] as const;

@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import { atualizarCaso, useCasos } from '@/lib/dados';
-import { ETAPAS, encerrado, type Caso, type Etapa } from '@/lib/types';
+import { ETAPAS, UFS, encerrado, type Caso, type Etapa } from '@/lib/types';
 import { brl, fd, fdc, filialCurta, normaliza, relativo } from '@/lib/format';
 import { Deliberar } from '@/components/Deliberar';
 import { useToast } from '@/components/ui';
@@ -16,6 +16,7 @@ export default function Fila() {
   const toast = useToast();
   const [busca, setBusca] = useState('');
   const [pauta, setPauta] = useState('');
+  const [uf, setUf] = useState('');
   const [arrastando, setArrastando] = useState<string | null>(null);
   const [sobre, setSobre] = useState<Etapa | null>(null);
   const [deliberar, setDeliberar] = useState<Caso | null>(null);
@@ -26,6 +27,8 @@ export default function Fila() {
     () => [...new Set((casos ?? []).map((c) => c.pauta).filter(Boolean) as string[])].sort().reverse(),
     [casos],
   );
+  const ufsUsadas = useMemo(() => new Set((casos ?? []).map((c) => c.uf).filter(Boolean) as string[]), [casos]);
+  const semUf = useMemo(() => (casos ?? []).filter((c) => !c.uf).length, [casos]);
   const desfechos = useMemo(
     () => [...new Set((casos ?? []).map((c) => c.desfecho).filter(Boolean) as string[])].sort(),
     [casos],
@@ -36,12 +39,13 @@ export default function Fila() {
     return (casos ?? []).filter(
       (c) =>
         (!pauta || c.pauta === pauta) &&
+        (!uf || (uf === '-' ? !c.uf : c.uf === uf)) &&
         (!q ||
           normaliza(
-            [c.nome, c.carteira, c.filial, c.solicitacao, c.desfecho, c.plano, c.contrato, c.origem].join(' '),
+            [c.nome, c.carteira, c.filial, c.uf, c.especialidade, c.solicitacao, c.desfecho, c.plano, c.contrato, c.origem].join(' '),
           ).includes(q)),
     );
-  }, [casos, busca, pauta]);
+  }, [casos, busca, pauta, uf]);
 
   const porEtapa = useMemo(() => {
     const m: Record<Etapa, Caso[]> = { nova: [], tratativa: [], aguardando: [], pauta: [], deliberado: [], resolvido: [] };
@@ -81,9 +85,9 @@ export default function Fila() {
   function exportar() {
     const cols: [keyof Caso, string][] = [
       ['pauta', 'Data da pauta'], ['etapa', 'Etapa'], ['nome', 'Beneficiário'], ['carteira', 'Carteira'],
-      ['idade', 'Idade'], ['filial', 'Filial'], ['plano', 'Plano'], ['contrato', 'Contrato'],
+      ['idade', 'Idade'], ['filial', 'Filial'], ['uf', 'Estado'], ['plano', 'Plano'], ['contrato', 'Contrato'],
       ['qtd_vidas', 'Qtd. vidas'], ['sinistralidade', 'Sinistralidade (%)'],
-      ['origem', 'Origem do pedido'], ['solicitacao', 'Solicitação'], ['contexto', 'Contexto clínico'],
+      ['origem', 'Origem do pedido'], ['solicitacao', 'Solicitação'], ['especialidade', 'Especialidade'], ['contexto', 'Contexto clínico'],
       ['custo_sol', 'Custo solicitado (R$)'], ['base_custo', 'Base do custo'], ['alternativa', 'Alternativa'],
       ['custo_alt', 'Custo alternativa (R$)'], ['tratativa', 'Resumo da tratativa'], ['desfecho', 'Desfecho'],
       ['sugestao', 'Sugestão Fid'], ['deliberacao', 'Deliberação'], ['resolucao', 'Como foi resolvido (sem deliberação)'],
@@ -130,6 +134,18 @@ export default function Fila() {
                 {fd(p)}
               </option>
             ))}
+          </select>
+        </label>
+        <label className="mut">
+          Estado{' '}
+          <select value={uf} onChange={(e) => setUf(e.target.value)}>
+            <option value="">Todos</option>
+            {UFS.filter((u) => ufsUsadas.has(u)).map((u) => (
+              <option key={u} value={u}>
+                {u}
+              </option>
+            ))}
+            {semUf > 0 && <option value="-">Sem estado</option>}
           </select>
         </label>
         <span className="sp" />
@@ -195,8 +211,13 @@ export default function Fila() {
                         {c.pauta && <span className="tag-pauta">pauta {fdc(c.pauta)}</span>}
                       </div>
                       <div className="mut">
-                        {c.idade != null ? `${c.idade} anos · ` : ''}
-                        {filialCurta(c.filial)}
+                        {[
+                          c.idade != null ? `${c.idade} anos` : '',
+                          [filialCurta(c.filial), c.uf].filter((x) => x && x !== '—').join(' - ') || '—',
+                          c.especialidade ?? '',
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')}
                       </div>
                       <div className="cc-sol">{c.solicitacao || <span className="mut">Sem solicitação</span>}</div>
                       <div className="cc-linha">

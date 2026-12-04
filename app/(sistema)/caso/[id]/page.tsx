@@ -13,8 +13,8 @@ import { Modal, Presentes, useToast } from '@/components/ui';
 import { useAuth } from '@/components/Auth';
 
 const ROTULO: Partial<Record<keyof CasoEditavel, string>> = {
-  nome: 'Beneficiário', carteira: 'Carteira', idade: 'Idade', filial: 'Filial', plano: 'Plano', contrato: 'Contrato',
-  origem: 'Origem', solicitacao: 'Solicitação', contexto: 'Contexto clínico', custo_sol: 'Custo solicitado',
+  nome: 'Beneficiário', carteira: 'Carteira', idade: 'Idade', filial: 'Filial', uf: 'Estado', plano: 'Plano', contrato: 'Contrato',
+  origem: 'Origem', solicitacao: 'Solicitação', especialidade: 'Especialidade', contexto: 'Contexto clínico', custo_sol: 'Custo solicitado',
   base_custo: 'Base do custo', alternativa: 'Alternativa', custo_alt: 'Custo alternativa',
   tratativa: 'Resumo da tratativa', desfecho: 'Desfecho', sugestao: 'Sugestão', deliberacao: 'Deliberação',
 };
@@ -41,6 +41,10 @@ export default function Ficha() {
 
   const desfechos = useMemo(
     () => [...new Set((casos ?? []).map((c) => c.desfecho).filter(Boolean) as string[])].sort(),
+    [casos],
+  );
+  const especialidades = useMemo(
+    () => [...new Set((casos ?? []).map((c) => c.especialidade?.trim()).filter(Boolean) as string[])].sort(),
     [casos],
   );
 
@@ -109,6 +113,10 @@ export default function Ficha() {
     }
     if (!form.nome.trim()) {
       toast('O nome do beneficiário é obrigatório.', 'erro');
+      return;
+    }
+    if (!form.especialidade.trim()) {
+      toast('Preencha a especialidade (campo obrigatório).', 'erro');
       return;
     }
     const patch = deForm(form, base);
@@ -260,6 +268,7 @@ export default function Ficha() {
               valores={form}
               onChange={(k, v) => setForm((f) => (f ? { ...f, [k]: v } : f))}
               desfechos={desfechos}
+              especialidades={especialidades}
               sujos={sujos}
               ocultar={['etapa', 'pauta']}
             />

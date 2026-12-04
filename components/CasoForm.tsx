@@ -1,5 +1,5 @@
 'use client';
-import { CAMPOS_EDITAVEIS, CAMPOS_NUMERICOS, ETAPAS, type Caso, type CasoEditavel } from '@/lib/types';
+import { CAMPOS_EDITAVEIS, CAMPOS_NUMERICOS, ETAPAS, UFS, type Caso, type CasoEditavel } from '@/lib/types';
 
 export type FormCaso = Record<keyof CasoEditavel, string>;
 
@@ -64,7 +64,7 @@ export function numeroInvalido(f: FormCaso) {
   return null;
 }
 
-type Campo = { k: keyof CasoEditavel; rot: string; tipo?: 'texto' | 'area' | 'data' | 'num' | 'etapa'; largo?: boolean; ph?: string };
+type Campo = { k: keyof CasoEditavel; rot: string; tipo?: 'texto' | 'area' | 'data' | 'num' | 'etapa' | 'uf'; largo?: boolean; ph?: string };
 export const GRUPOS: { titulo: string; campos: Campo[] }[] = [
   {
     titulo: 'Beneficiário',
@@ -73,6 +73,7 @@ export const GRUPOS: { titulo: string; campos: Campo[] }[] = [
       { k: 'carteira', rot: 'Carteira' },
       { k: 'idade', rot: 'Idade', tipo: 'num' },
       { k: 'filial', rot: 'Filial / Cidade' },
+      { k: 'uf', rot: 'Estado (UF)', tipo: 'uf' },
       { k: 'plano', rot: 'Plano' },
       { k: 'contrato', rot: 'Contrato (empresa/individual)' },
       { k: 'qtd_vidas', rot: 'Qtd. vidas', tipo: 'num', ph: 'ex.: 1.087' },
@@ -84,6 +85,7 @@ export const GRUPOS: { titulo: string; campos: Campo[] }[] = [
     campos: [
       { k: 'origem', rot: 'Origem do pedido', largo: true },
       { k: 'solicitacao', rot: 'Solicitação', largo: true },
+      { k: 'especialidade', rot: 'Especialidade (obrigatória)', ph: 'Ex.: Dermatologia' },
       { k: 'contexto', rot: 'Contexto clínico', tipo: 'area', largo: true },
       { k: 'custo_sol', rot: 'Custo solicitado (R$)', tipo: 'num', ph: 'ex.: 13.380,36' },
       { k: 'base_custo', rot: 'Base do custo', ph: 'Mensal / Indução / Manutenção' },
@@ -111,17 +113,24 @@ export function CasoForm({
   desfechos,
   sujos,
   ocultar = [],
+  especialidades = [],
 }: {
   valores: FormCaso;
   onChange: (k: keyof CasoEditavel, v: string) => void;
   desfechos: string[];
   sujos?: Set<string>;
   ocultar?: (keyof CasoEditavel)[];
+  especialidades?: string[];
 }) {
   return (
     <div className="form-caso">
       <datalist id="desfechos">
         {desfechos.map((d) => (
+          <option key={d} value={d} />
+        ))}
+      </datalist>
+      <datalist id="especialidades">
+        {especialidades.map((d) => (
           <option key={d} value={d} />
         ))}
       </datalist>
@@ -149,6 +158,15 @@ export function CasoForm({
                           </option>
                         ))}
                       </select>
+                    ) : c.tipo === 'uf' ? (
+                      <select value={v} onChange={(e) => set(e.target.value)}>
+                        <option value="">—</option>
+                        {UFS.map((u) => (
+                          <option key={u} value={u}>
+                            {u}
+                          </option>
+                        ))}
+                      </select>
                     ) : c.tipo === 'data' ? (
                       <input type="date" value={v} onChange={(e) => set(e.target.value)} />
                     ) : (
@@ -156,8 +174,8 @@ export function CasoForm({
                         value={v}
                         inputMode={c.tipo === 'num' ? 'decimal' : undefined}
                         placeholder={c.ph}
-                        list={c.k === 'desfecho' ? 'desfechos' : undefined}
-                        required={c.k === 'nome'}
+                        list={c.k === 'desfecho' ? 'desfechos' : c.k === 'especialidade' ? 'especialidades' : undefined}
+                        required={c.k === 'nome' || c.k === 'especialidade'}
                         onChange={(e) => set(e.target.value)}
                       />
                     )}

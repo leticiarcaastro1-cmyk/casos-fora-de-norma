@@ -94,6 +94,7 @@ export function preenchimento(s: Sugestao) {
     nome: s.beneficiario,
     carteira: s.carteira,
     filial: [p0.cidade_prestador, p0.uf].filter(Boolean).join(' - '),
+    uf: p0.uf ?? '',
     plano: p0.divisao ?? '',
     solicitacao: procs.join(' + '),
     origem,
